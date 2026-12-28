@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Essência Rara Perfumes | Em breve</title>
+<meta name="description" content="Perfumes importados e de nicho, masculinos e femininos. Catálogo em preparação — em breve novidades.">
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg: #eef1f4;
+    --bg-soft: #ffffff;
+    --card: #ffffff;
+    --gold: #3e5a73;
+    --gold-soft: #7a94a8;
+    --text: #1e2a33;
+    --muted: #64747f;
+    --line: rgba(62,90,115,.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(1200px 600px at 50% -10%, #f6f8fa 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: 'Georgia','Times New Roman',serif;
+    line-height:1.6;
+    min-height:100vh;
+  }
+  a{color:inherit;}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px;}
+
+  header{
+    padding:28px 0 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+  }
+  .logo{
+    display:flex;align-items:center;gap:12px;
+    font-size:22px;letter-spacing:2px;text-transform:uppercase;
+  }
+  .logo .mark{
+    width:38px;height:38px;border-radius:50%;
+    border:1px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-family: 'Georgia', serif; color:var(--gold-soft); font-size:18px;
+  }
+  .badge{
+    font-family: Arial, Helvetica, sans-serif;
+    font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:#fff;
+    background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+    padding:6px 12px;border-radius:999px;
+    white-space:nowrap;
+  }
+
+  .hero{
+    text-align:center;
+    padding:90px 0 60px;
+  }
+  .hero .kicker{
+    font-family: Arial, Helvetica, sans-serif;
+    text-transform:uppercase;
+    letter-spacing:4px;
+    font-size:12px;
+    color:var(--gold);
+    margin-bottom:18px;
+  }
+  .hero h1{
+    font-size:clamp(34px,6vw,64px);
+    margin:0 0 18px;
+    font-weight:400;
+    letter-spacing:1px;
+  }
+  .hero h1 em{
+    font-style:italic;
+    color:var(--gold-soft);
+  }
+  .hero p{
+    max-width:620px;margin:0 auto;
+    color:var(--muted);
+    font-size:17px;
+  }
+
+  .countdown-note{
+    display:inline-block;
+    margin-top:34px;
+    padding:12px 26px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size:13px;
+    letter-spacing:.5px;
+    color:var(--gold-soft);
+    background:rgba(205,168,106,.06);
+  }
+
+  section.collection{
+    padding:40px 0 80px;
+  }
+  .section-head{
+    text-align:center;
+    margin-bottom:50px;
+  }
+  .section-head .kicker{
+    font-family: Arial, Helvetica, sans-serif;
+    text-transform:uppercase;letter-spacing:4px;font-size:12px;color:var(--gold);margin-bottom:14px;
+  }
+  .section-head h2{
+    font-weight:400;font-size:clamp(26px,4vw,38px);margin:0;
+  }
+
+  .filters{
+    display:flex;justify-content:center;gap:10px;flex-wrap:wrap;
+    margin-bottom:46px;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .filters span{
+    font-size:12px;letter-spacing:1px;text-transform:uppercase;
+    padding:8px 16px;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(260px,1fr));
+    gap:24px;
+  }
+  .card{
+    background: var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:28px 26px;
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 4px 18px rgba(30,42,51,.08);
+    transition:transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    border-color:var(--gold);
+    box-shadow: 0 10px 26px rgba(30,42,51,.14);
+  }
+  .card::before{
+    content:"";
+    position:absolute;top:-40%;right:-40%;
+    width:180px;height:180px;
+    background:radial-gradient(circle, rgba(62,90,115,.10), transparent 70%);
+  }
+  .card .tags{
+    display:flex;gap:8px;flex-wrap:wrap;
+    margin-bottom:16px;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .tag{
+    font-size:10px;letter-spacing:1px;text-transform:uppercase;
+    padding:4px 10px;border-radius:999px;
+    border:1px solid var(--line);
+    background:rgba(62,90,115,.07);
+    color:var(--gold-soft);
+  }
+  .tag.fem{color:#a8456b;border-color:rgba(168,69,107,.3);background:rgba(168,69,107,.06);}
+  .tag.masc{color:#2f6f8a;border-color:rgba(47,111,138,.3);background:rgba(47,111,138,.06);}
+  .card h3{
+    margin:0 0 6px;
+    font-size:22px;font-weight:400;letter-spacing:.5px;
+  }
+  .card .house{
+    font-family: Arial, Helvetica, sans-serif;
+    font-size:12px;color:var(--muted);
+    margin-bottom:14px;letter-spacing:.5px;
+  }
+  .card p.desc{
+    font-size:14.5px;color:var(--muted);margin:0;
+  }
+  .card .status{
+    margin-top:18px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size:11px;letter-spacing:1px;text-transform:uppercase;
+    color:var(--gold);
+  }
+
+  .more-soon{
+    text-align:center;
+    margin-top:46px;
+    color:var(--muted);
+    font-style:italic;
+    font-size:15px;
+  }
+
+  .cta{
+    padding:70px 0;
+    text-align:center;
+    border-top:1px solid var(--line);
+  }
+  .cta h2{
+    font-weight:400;font-size:clamp(24px,4vw,32px);margin:0 0 14px;
+  }
+  .cta p{color:var(--muted);margin:0 0 28px;}
+  .cta-buttons{
+    display:flex;gap:14px;justify-content:center;flex-wrap:wrap;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .btn{
+    display:inline-block;
+    padding:13px 28px;
+    border-radius:999px;
+    font-size:13px;letter-spacing:1px;text-transform:uppercase;
+    text-decoration:none;
+    cursor:default;
+  }
+  .btn.primary{
+    background:linear-gradient(135deg, var(--gold), var(--gold-soft));
+    color:#fff;font-weight:bold;
+  }
+  .btn.ghost{
+    border:1px solid var(--line);
+    color:var(--text);
+  }
+  .disabled-note{
+    margin-top:14px;font-size:11.5px;color:var(--muted);
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:34px 0;
+    text-align:center;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size:12.5px;
+    color:var(--muted);
+  }
+  footer .socials{
+    display:flex;gap:16px;justify-content:center;margin-bottom:14px;
+  }
+  footer .socials span{
+    width:34px;height:34px;border:1px solid var(--line);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;color:var(--gold-soft);
+  }
+
+  @media (max-width:560px){
+    header{flex-direction:column;gap:14px;text-align:center;}
+    .hero{padding:60px 0 40px;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <span class="mark">E</span>
+        <span>Essência&nbsp;Rara</span>
+      </div>
+      <span class="badge">Site em manutenção</span>
+    </header>
+  </div>
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="kicker">Perfumaria importada &amp; de nicho</div>
+      <h1>Nosso <em>catálogo</em><br>está sendo preparado</h1>
+      <p>
+        Estamos organizando nosso acervo de fragrâncias importadas e de nicho,
+        masculinas e femininas, para apresentar aqui em breve. Enquanto isso,
+        veja uma prévia de alguns dos perfumes que fazem parte da nossa seleção.
+      </p>
+      <div class="countdown-note">🚧 Em breve, com loja completa e fichas técnicas de cada fragrância</div>
+    </div>
+  </section>
+
+  <section class="collection">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Prévia da seleção</div>
+        <h2>Alguns perfumes do nosso acervo</h2>
+      </div>
+
+      <div class="filters">
+        <span>Masculinos</span>
+        <span>Femininos</span>
+        <span>Importados</span>
+        <span>Nicho</span>
+      </div>
+
+      <div class="grid">
+
+        <div class="card">
+          <div class="tags"><span class="tag masc">Masculino</span><span class="tag">Nicho</span></div>
+          <h3>Layton</h3>
+          <div class="house">Parfums de Marly</div>
+          <p class="desc">Fragrância sofisticada e envolvente, uma das referências mais procuradas da perfumaria de nicho francesa.</p>
+          <div class="status">Em catalogação</div>
+        </div>
+
+        <div class="card">
+          <div class="tags"><span class="tag masc">Masculino</span><span class="tag">Nicho</span></div>
+          <h3>Pegasus</h3>
+          <div class="house">Parfums de Marly</div>
+          <p class="desc">Composição amadeirada e aromática, elegante e de longa duração, para quem busca exclusividade.</p>
+          <div class="status">Em catalogação</div>
+        </div>
+
+        <div class="card">
+          <div class="tags"><span class="tag masc">Masculino</span><span class="tag">Nicho</span></div>
+          <h3>Althaïr</h3>
+          <div class="house">Parfums de Marly</div>
+          <p class="desc">Perfume marcante com caráter intenso, indicado para uso noturno e ocasiões especiais.</p>
+          <div class="status">Em catalogação</div>
+        </div>
+
+        <div class="card">
+          <div class="tags"><span class="tag fem">Feminino</span><span class="tag">Nicho</span></div>
+          <h3>Athéna</h3>
+          <div class="house">Parfums de Marly</div>
+          <p class="desc">Fragrância feminina delicada e luxuosa, com assinatura refinada da grife francesa.</p>
+          <div class="status">Em catalogação</div>
+        </div>
+
+        <div class="card">
+          <div class="tags"><span class="tag fem">Feminino</span><span class="tag">Importado</span></div>
+          <h3>212 VIP Rosé</h3>
+          <div class="house">Carolina Herrera</div>
+          <p class="desc">Clássico moderno e vibrante, ideal para o dia a dia e encontros descontraídos.</p>
+          <div class="status">Em catalogação</div>
+        </div>
+
+        <div class="card">
+          <div class="tags"><span class="tag">Em definição</span></div>
+          <h3>Vibrato d'Aspiro</h3>
+          <div class="house">Seleção própria</div>
+          <p class="desc">Fragrância da nossa curadoria especial — detalhes completos em breve.</p>
+          <div class="status">Em catalogação</div>
+        </div>
+
+        <div class="card">
+          <div class="tags"><span class="tag">Em breve</span></div>
+          <h3>+ Novidades</h3>
+          <div class="house">Acervo em expansão</div>
+          <p class="desc">Novos perfumes importados e de nicho sendo adicionados ao nosso catálogo.</p>
+          <div class="status">Em preparação</div>
+        </div>
+
+      </div>
+
+      <p class="more-soon">O catálogo completo, com notas olfativas, tamanhos e disponibilidade de estoque, será publicado em breve.</p>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Quer ser avisado quando abrirmos?</h2>
+      <p>Em breve adicionaremos aqui contato direto e loja online.</p>
+      <div class="cta-buttons">
+        <span class="btn primary">Em breve: Fale conosco</span>
+        <span class="btn ghost">Em breve: Ver catálogo completo</span>
+      </div>
+      <div class="disabled-note">Estes botões serão ativados quando o site entrar no ar.</div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="socials">
+        <span>IG</span>
+        <span>WA</span>
+        <span>FB</span>
+      </div>
+      <div>© 2026 Essência Rara Perfumes — página em manutenção. Todos os direitos reservados.</div>
+    </div>
+  </footer>
+
+</body>
+</html>
