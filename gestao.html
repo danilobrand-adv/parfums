@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atelier Olfativo — Gestão Integrada de Perfumaria</title>
+<style>
+  :root {
+    --bg: #f6f2eb;
+    --surface: #ffffff;
+    --surface-soft: #fbf9f5;
+    --brown-dark: #2c2119;
+    --brown-mid: #4e3b2d;
+    --brown-muted: #7b6657;
+    --gold: #b08d57;
+    --gold-light: #d7c099;
+    --gold-soft: #f1e8d8;
+    --border: #e5dccd;
+    --success: #2f6f4e;
+    --success-bg: #e7f4ec;
+    --warning: #9a6518;
+    --warning-bg: #fdf2dc;
+    --danger: #9e3535;
+    --danger-bg: #fae8e8;
+    --info: #315a7d;
+    --info-bg: #e8f1f8;
+    --radius: 14px;
+    --shadow: 0 4px 20px rgba(44, 33, 25, 0.06);
+    --sidebar-w: 260px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--brown-dark);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--brown-dark);
+    color: #f4eee5;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform 0.25s ease;
+  }
+  .brand {
+    padding: 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--gold), #8c6a38);
+    display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-family: Georgia, serif; font-size: 18px;
+    flex-shrink: 0;
+  }
+  .brand h1 { font-family: Georgia, serif; font-size: 17px; font-weight: 600; letter-spacing: 0.4px; color: #f8f3eb; }
+  .brand span { font-size: 11px; color: var(--gold-light); text-transform: uppercase; letter-spacing: 1px; display: block; }
+
+  .nav { padding: 14px 12px; flex: 1; overflow-y: auto; }
+  .nav-btn {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #d8cfc3;
+    padding: 11px 14px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    font-size: 13.5px;
+    text-align: left;
+    margin-bottom: 4px;
+    transition: background 0.18s, color 0.18s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .nav-btn.active { background: var(--gold); color: #1f1711; font-weight: 600; }
+  .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.9; }
+
+  .sidebar-footer {
+    padding: 14px 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11.5px;
+    color: #b7aa9b;
+  }
+  .conn-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gold); margin-right: 6px;
+  }
+  .conn-dot.online { background: #5bc285; }
+  .conn-dot.demo { background: #e6a23c; }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    margin-left: var(--sidebar-w);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .menu-toggle {
+    display: none;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 9px;
+    cursor: pointer;
+    color: var(--brown-dark);
+  }
+  .topbar h2 { font-family: Georgia, serif; font-size: 20px; font-weight: 600; color: var(--brown-dark); }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .content { padding: 22px 26px 40px; max-width: 1400px; width: 100%; margin: 0 auto; }
+  .view { display: none; animation: fadeIn 0.2s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Banner notice */
+  .notice {
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--border);
+    background: var(--gold-soft);
+    color: var(--brown-dark);
+  }
+  .notice.warning { background: var(--warning-bg); border-color: #eed6a4; color: var(--warning); }
+  .notice.danger { background: var(--danger-bg); border-color: #ecc0c0; color: var(--danger); }
+  .notice.success { background: var(--success-bg); border-color: #b7dec7; color: var(--success); }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--brown-dark);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.16s;
+  }
+  .btn:hover { background: var(--surface-soft); border-color: var(--gold-light); }
+  .btn-primary { background: var(--brown-dark); color: #fff; border-color: var(--brown-dark); }
+  .btn-primary:hover { background: var(--brown-mid); border-color: var(--brown-mid); }
+  .btn-gold { background: var(--gold); color: #1e1610; border-color: var(--gold); font-weight: 600; }
+  .btn-gold:hover { background: #9e7c48; border-color: #9e7c48; color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .btn-danger { color: var(--danger); border-color: #e6c3c3; background: #fff; }
+  .btn-danger:hover { background: var(--danger-bg); }
+
+  /* Cards & Grids */
+  .section-label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--brown-muted);
+    font-weight: 700;
+    margin: 20px 0 10px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-card .label { font-size: 12px; color: var(--brown-muted); margin-bottom: 6px; }
+  .kpi-card .value { font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: var(--brown-dark); }
+  .kpi-card .sub { font-size: 11.5px; color: var(--brown-muted); margin-top: 4px; }
+  .kpi-card.gold { border-left: 4px solid var(--gold); }
+  .kpi-card.green { border-left: 4px solid var(--success); }
+  .kpi-card.warn { border-left: 4px solid var(--warning); }
+  .kpi-card.red { border-left: 4px solid var(--danger); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .card-title { font-family: Georgia, serif; font-size: 16px; font-weight: 600; color: var(--brown-dark); }
+
+  /* Filters bar */
+  .filters-bar {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 18px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
+  .field.grow { flex: 1; }
+  .field label { font-size: 11.5px; font-weight: 600; color: var(--brown-muted); }
+  input, select, textarea {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-soft);
+    color: var(--brown-dark);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--gold); background: #fff; }
+  textarea { resize: vertical; min-height: 64px; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .form-grid .span-2 { grid-column: span 2; }
+  .calc-strip {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    background: var(--gold-soft);
+    border: 1px solid var(--gold-light);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .calc-strip strong { color: var(--brown-dark); }
+
+  /* Tables */
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    padding: 10px 11px;
+    background: var(--surface-soft);
+    border-bottom: 2px solid var(--border);
+    color: var(--brown-muted);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 11px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:hover td { background: #fcfaf6; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-success { background: var(--success-bg); color: var(--success); }
+  .badge-warning { background: var(--warning-bg); color: var(--warning); }
+  .badge-danger { background: var(--danger-bg); color: var(--danger); }
+  .badge-info { background: var(--info-bg); color: var(--info); }
+  .badge-gold { background: var(--gold-soft); color: var(--brown-dark); }
+
+  /* Charts container */
+  .chart-box { width: 100%; min-height: 220px; display: flex; align-items: center; justify-content: center; }
+  .chart-box svg { width: 100%; height: auto; display: block; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 22px; right: 22px;
+    background: var(--brown-dark); color: #fff;
+    padding: 12px 18px; border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.22);
+    z-index: 300;
+    display: none;
+    max-width: 380px;
+    border-left: 4px solid var(--gold);
+  }
+  .toast.error { border-left-color: #e06464; background: #441c1c; }
+  .toast.success { border-left-color: #5bc285; }
+  .toast.show { display: block; animation: fadeIn 0.2s ease; }
+
+  /* Overlay & Loading */
+  .loading-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--brown-dark), var(--gold));
+    z-index: 500; display: none;
+  }
+  .loading-bar.show { display: block; }
+
+  .sidebar-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 90;
+  }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .form-grid .span-2 { grid-column: span 1; }
+  }
+  @media (max-width: 780px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop.open { display: block; }
+    .main { margin-left: 0; }
+    .menu-toggle { display: inline-flex; }
+    .content { padding: 16px; }
+    .topbar { padding: 12px 16px; }
+  }
+
+  @media print {
+    .sidebar, .topbar, .filters-bar, .no-print, .toast { display: none !important; }
+    .main { margin-left: 0 !important; }
+    .card { box-shadow: none; break-inside: avoid; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="loading-bar" id="loadingBar"></div>
+<div class="sidebar-backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div>
+        <h1>Atelier Olfativo</h1>
+        <span>Gestão de Perfumaria</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="dashboard" onclick="go('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" data-view="fragrancias" onclick="go('fragrancias')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l3 4v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8l3-4V3z"/><path d="M9 7h6"/></svg>
+        Fragrâncias
+      </button>
+      <button class="nav-btn" data-view="producao" onclick="go('producao')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 0l-5 9a3 3 0 0 0 2.6 4.5h4.8A3 3 0 0 0 17 17l-5-9z"/><path d="M9 2h6"/></svg>
+        Produção & Lotes
+      </button>
+      <button class="nav-btn" data-view="estoque" onclick="go('estoque')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7l8.7 5 8.7-5M12 22V12"/></svg>
+        Controle de Estoque
+      </button>
+      <button class="nav-btn" data-view="saidas" onclick="go('saidas')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Vendas & Saídas
+      </button>
+      <button class="nav-btn" data-view="custos" onclick="go('custos')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Custos & Preços
+      </button>
+      <button class="nav-btn" data-view="relatorios" onclick="go('relatorios')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Relatórios
+      </button>
+      <button class="nav-btn" data-view="integracao" onclick="go('integracao')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Integração Sheets
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div><span class="conn-dot" id="connDot"></span><span id="connLabel">Conectando...</span></div>
+      <div style="margin-top:4px;opacity:0.8;" id="lastSync">Base: Google Sheets</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar(true)" aria-label="Abrir menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h2 id="pageTitle">Dashboard — Painel Gerencial</h2>
+      </div>
+      <div class="topbar-actions no-print">
+        <button class="btn" onclick="loadAllData()">↻ Atualizar</button>
+        <button class="btn btn-gold" onclick="go('saidas')">+ Nova Saída</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div id="modeBanner"></div>
+
+      <!-- 1. DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="filters-bar">
+          <div class="field">
+            <label>Data inicial</label>
+            <input type="date" id="dashStart" onchange="renderDashboard()">
+          </div>
+          <div class="field">
+            <label>Data final</label>
+            <input type="date" id="dashEnd" onchange="renderDashboard()">
+          </div>
+          <div class="field grow">
+            <label>Fragrância</label>
+            <select id="dashFrag" onchange="renderDashboard()"><option value="">Todas as fragrâncias</option></select>
+          </div>
+          <button class="btn" onclick="clearDashFilters()">Limpar filtros</button>
+        </div>
+
+        <div class="section-label">Produção</div>
+        <div class="kpi-grid" id="kpiProducao"></div>
+
+        <div class="section-label">Estoque</div>
+        <div class="kpi-grid" id="kpiEstoque"></div>
+
+        <div class="section-label">Comercialização</div>
+        <div class="kpi-grid" id="kpiComercial"></div>
+
+        <div class="section-label">Financeiro</div>
+        <div class="kpi-grid" id="kpiFinanceiro"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Faturamento por Período</div></div>
+            <div class="chart-box" id="chartFatPeriodo"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Vendas por Fragrância (R$)</div></div>
+            <div class="chart-box" id="chartVendasFrag"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Distribuição do Estoque (ml)</div></div>
+            <div class="chart-box" id="chartEstoqueDist"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Evolução da Produção (ml)</div></div>
+            <div class="chart-box" id="chartProdEvol"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Comparativo: Receita vs. Custos de Produção</div></div>
+          <div class="chart-box" id="chartReceitaCusto"></div>
+        </div>
+      </section>
+
+      <!-- 2. FRAGRÂNCIAS -->
+      <section class="view" id="view-fragrancias">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="fragFormTitle">Cadastrar Nova Fragrância</div>
+            <button class="btn btn-sm" onclick="resetFragForm()">Limpar formulário</button>
+          </div>
+          <form onsubmit="submitFragrancia(event)">
+            <input type="hidden" id="fragRowIndex">
+            <div class="form-grid">
+              <div class="field"><label>Código (automático se vazio)</label><input type="text" id="fragId" placeholder="Ex: FRAG-04"></div>
+              <div class="field"><label>Nome da fragrância *</label><input type="text" id="fragNome" required placeholder="Ex: Baunilha & Âmbar"></div>
+              <div class="field"><label>Fabricante da essência *</label><input type="text" id="fragFab" required placeholder="Ex: Givaudan"></div>
+              <div class="field"><label>Família olfativa</label><input type="text" id="fragFam" placeholder="Ex: Oriental Baunilha"></div>
+              <div class="field"><label>Nota de aprovação (0 a 10)</label><input type="number" step="0.1" min="0" max="10" id="fragNota" value="9.0"></div>
+              <div class="field"><label>Preço ref. por ml (R$) *</label><input type="number" step="0.01" min="0" id="fragPreco" required value="3.50"></div>
+              <div class="field">
+                <label>Status</label>
+                <select id="fragStatus">
+                  <option value="Ativa">Ativa</option>
+                  <option value="Teste">Teste</option>
+                  <option value="Pausada">Pausada</option>
+                </select>
+              </div>
+              <div class="field span-2"><label>Observações</label><input type="text" id="fragObs" placeholder="Fixação, pirâmide olfativa, perfil do público..."></div>
+            </div>
+            <button type="submit" class="btn btn-primary" id="fragSubmitBtn">Salvar Fragrância</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Catálogo de Fragrâncias</div>
+            <input type="text" id="fragSearch" placeholder="Pesquisar por nome ou fabricante..." style="max-width:280px" oninput="renderFragrancias()">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th><th>Fragrância</th><th>Fabricante</th><th>Família</th>
+                  <th class="num">Nota</th><th class="num">Preço/ml</th><th>Status</th><th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="fragTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PRODUÇÃO -->
+      <section class="view" id="view-producao">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Registrar Novo Lote de Produção</div></div>
+          <form onsubmit="submitProducao(event)">
+            <div class="form-grid">
+              <div class="field"><label>Número do lote (auto se vazio)</label><input type="text" id="prodId" placeholder="Ex: LOTE-004"></div>
+              <div class="field"><label>Data da fabricação *</label><input type="date" id="prodData" required></div>
+              <div class="field">
+                <label>Fragrância *</label>
+                <select id="prodFrag" required onchange="onProdFragChange()"><option value="">Selecione...</option></select>
+              </div>
+              <div class="field"><label>Fabricante</label><input type="text" id="prodFab" readonly placeholder="Automático"></div>
+              <div class="field"><label>Volume produzido (ml) *</label><input type="number" step="1" min="1" id="prodVol" required oninput="calcProdPreview()"></div>
+              <div class="field"><label>Concentração (%)</label><input type="number" step="0.5" min="1" max="100" id="prodConc" value="20" oninput="calcProdPreview()"></div>
+              <div class="field"><label>Qtd. essência (ml)</label><input type="number" step="0.1" min="0" id="prodQtdEss" placeholder="Auto"></div>
+              <div class="field"><label>Qtd. álcool/base (ml)</label><input type="number" step="0.1" min="0" id="prodQtdAlc" placeholder="Auto"></div>
+              <div class="field"><label>Outros componentes</label><input type="text" id="prodOutrosComp" placeholder="Ex: Iso E Super, Ambroxan"></div>
+              <div class="field"><label>Custo da essência (R$)</label><input type="number" step="0.01" min="0" id="prodCustoEss" value="0" oninput="calcProdPreview()"></div>
+              <div class="field"><label>Custo do álcool (R$)</label><input type="number" step="0.01" min="0" id="prodCustoAlc" value="0" oninput="calcProdPreview()"></div>
+              <div class="field"><label>Outros custos (R$)</label><input type="number" step="0.01" min="0" id="prodCustoOut" value="0" oninput="calcProdPreview()"></div>
+              <div class="field"><label>Término previsto maceração</label><input type="date" id="prodFimMac"></div>
+              <div class="field"><label>Data de liberação</label><input type="date" id="prodDataLib"></div>
+              <div class="field">
+                <label>Situação do lote</label>
+                <select id="prodSituacao">
+                  <option value="Produção registrada">1. Produção registrada</option>
+                  <option value="Em maceração" selected>2. Em maceração</option>
+                  <option value="Aguardando liberação">3. Aguardando liberação</option>
+                  <option value="Disponível para comercialização">4. Disponível para comercialização</option>
+                </select>
+              </div>
+              <div class="field span-2"><label>Observações</label><input type="text" id="prodObs" placeholder="Detalhes da fórmula ou maceração..."></div>
+            </div>
+            <div class="calc-strip">
+              <span>Custo total do lote: <strong id="prodTotalPreview">R$ 0,00</strong></span>
+              <span>Custo por ml: <strong id="prodMlPreview">R$ 0,00</strong></span>
+              <span>Essência sugerida pela %: <strong id="prodEssSug">0 ml</strong></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Registrar Lote</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Lotes Produzidos & Rastreabilidade</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lote</th><th>Fabricação</th><th>Fragrância</th><th>Fabricante</th>
+                  <th class="num">Vol (ml)</th><th class="num">Conc.</th><th class="num">Custo Total</th>
+                  <th class="num">Custo/ml</th><th>Fim Maceração</th><th>Situação</th><th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="prodTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. ESTOQUE -->
+      <section class="view" id="view-estoque">
+        <div id="estoqueAlerts"></div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Saldo em Estoque (ml) por Fragrância</div>
+            <span class="badge badge-gold">Simulação por frasco é independente</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Fragrância</th><th>Fabricante</th>
+                  <th class="num">Produzido</th><th class="num">Vendido</th>
+                  <th class="num">Amostras</th><th class="num">Uso Pess.</th><th class="num">Perdas</th>
+                  <th class="num">Saldo (ml)</th><th class="num">Potencial (R$)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="estoqueTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Capacidade Independente de Envase (frascos inteiros)</div>
+          </div>
+          <p style="font-size:12.5px;color:var(--brown-muted);margin-bottom:12px;">
+            Cada coluna indica quantos frascos inteiros podem ser preenchidos caso <strong>todo o saldo</strong> da fragrância seja envasado naquele tamanho. Os valores não devem ser somados entre si.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fragrância</th><th class="num">Saldo (ml)</th>
+                  <th class="num">3 ml</th><th class="num">10 ml</th><th class="num">20 ml</th>
+                  <th class="num">30 ml</th><th class="num">50 ml</th><th class="num">100 ml</th>
+                </tr>
+              </thead>
+              <tbody id="envaseTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. VENDAS E SAÍDAS -->
+      <section class="view" id="view-saidas">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Registrar Movimentação de Saída</div></div>
+          <form onsubmit="submitSaida(event)">
+            <div class="form-grid">
+              <div class="field"><label>Data *</label><input type="date" id="saiData" required></div>
+              <div class="field">
+                <label>Tipo de saída *</label>
+                <select id="saiTipo" required onchange="calcSaidaPreview()">
+                  <option value="Venda">Venda</option>
+                  <option value="Amostra Grátis">Amostra Grátis</option>
+                  <option value="Uso Pessoal">Uso Pessoal</option>
+                  <option value="Perda">Perda</option>
+                  <option value="Outras Saídas">Outras Saídas</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Fragrância *</label>
+                <select id="saiFrag" required onchange="onSaiFragChange()"><option value="">Selecione...</option></select>
+              </div>
+              <div class="field">
+                <label>Lote de origem (opcional)</label>
+                <select id="saiLote"><option value="">Sem vínculo de lote</option></select>
+              </div>
+              <div class="field">
+                <label>Tamanho do frasco *</label>
+                <select id="saiTam" required onchange="onSaiSizeChange()">
+                  <option value="3">3 ml (Amostra)</option>
+                  <option value="10">10 ml</option>
+                  <option value="20">20 ml</option>
+                  <option value="30" selected>30 ml</option>
+                  <option value="50">50 ml</option>
+                  <option value="100">100 ml</option>
+                </select>
+              </div>
+              <div class="field"><label>Quantidade *</label><input type="number" min="1" step="1" id="saiQtd" required value="1" oninput="calcSaidaPreview()"></div>
+              <div class="field"><label>Valor unitário (R$)</label><input type="number" step="0.01" min="0" id="saiUnit" value="0" oninput="calcSaidaPreview()"></div>
+              <div class="field"><label>Cliente / Destino</label><input type="text" id="saiCliente" placeholder="Nome do cliente"></div>
+              <div class="field">
+                <label>Forma de pagamento</label>
+                <select id="saiPag">
+                  <option value="">Não aplicável</option>
+                  <option value="Pix">Pix</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="Cartão de Débito">Cartão de Débito</option>
+                  <option value="Transferência">Transferência</option>
+                </select>
+              </div>
+              <div class="field"><label>Nota do cliente (0–10)</label><input type="number" step="0.1" min="0" max="10" id="saiNota" placeholder="Ex: 9.5"></div>
+              <div class="field span-2"><label>Observações</label><input type="text" id="saiObs" placeholder="Detalhes da entrega, feedback..."></div>
+            </div>
+            <div class="calc-strip">
+              <span>Saldo disponível: <strong id="saiSaldoInfo">—</strong></span>
+              <span>Volume baixado: <strong id="saiVolPreview">30 ml</strong></span>
+              <span>Total da movimentação: <strong id="saiTotPreview">R$ 0,00</strong></span>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:12px;color:var(--brown-muted);">
+              <input type="checkbox" id="saiConfirmNeg" style="width:auto"> Autorizar expressamente caso esta saída deixe o estoque negativo
+            </label>
+            <button type="submit" class="btn btn-primary">Registrar Movimentação</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Histórico de Vendas e Saídas</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="saiSearch" placeholder="Filtrar cliente/fragrância..." style="width:200px" oninput="renderSaidas()">
+              <select id="saiFilterTipo" style="width:150px" onchange="renderSaidas()">
+                <option value="">Todos os tipos</option>
+                <option value="Venda">Venda</option>
+                <option value="Amostra Grátis">Amostra Grátis</option>
+                <option value="Uso Pessoal">Uso Pessoal</option>
+                <option value="Perda">Perda</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Data</th><th>Tipo</th><th>Fragrância</th><th>Lote</th>
+                  <th class="num">Frasco</th><th class="num">Qtd</th><th class="num">Vol (ml)</th>
+                  <th class="num">Unit.</th><th class="num">Total</th><th>Cliente</th><th>Pgto</th>
+                </tr>
+              </thead>
+              <tbody id="saiTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. CUSTOS E FORMAÇÃO DE PREÇO -->
+      <section class="view" id="view-custos">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Investimento & Despesas Operacionais</div></div>
+            <div class="form-grid" style="grid-template-columns:1fr auto;align-items:end;">
+              <div class="field"><label>Investimento inicial (C6 do Dashboard)</label><input type="number" step="0.01" min="0" id="invInput"></div>
+              <button class="btn btn-gold" onclick="submitInvestimento()">Atualizar</button>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+            <form onsubmit="submitDespesa(event)">
+              <div class="form-grid">
+                <div class="field"><label>Data</label><input type="date" id="despData" required></div>
+                <div class="field"><label>Categoria</label>
+                  <select id="despCat">
+                    <option>Embalagens & Frascos</option>
+                    <option>Etiquetas & Gráfica</option>
+                    <option>Frete / Entrega</option>
+                    <option>Marketing & Amostras</option>
+                    <option>Mão de obra</option>
+                    <option>Despesas indiretas</option>
+                  </select>
+                </div>
+                <div class="field"><label>Valor (R$)</label><input type="number" step="0.01" min="0.01" id="despValor" required></div>
+                <div class="field span-2"><label>Descrição</label><input type="text" id="despDesc" required placeholder="Ex: 50 frascos de vidro 30 ml + válvulas"></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Lançar Despesa</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Simulador de Formação de Preço</div></div>
+            <div class="form-grid">
+              <div class="field"><label>Fragrância base</label><select id="simFrag" onchange="updateSimulador()"><option value="">Manual</option></select></div>
+              <div class="field"><label>Custo do líquido / ml (R$)</label><input type="number" step="0.01" id="simCustoMl" value="0.90" oninput="updateSimulador()"></div>
+              <div class="field"><label>Frasco + válvula + tampa (R$)</label><input type="number" step="0.01" id="simFrasco" value="6.50" oninput="updateSimulador()"></div>
+              <div class="field"><label>Etiqueta + embalagem (R$)</label><input type="number" step="0.01" id="simEmb" value="2.50" oninput="updateSimulador()"></div>
+              <div class="field"><label>Mão de obra / indiretos (R$)</label><input type="number" step="0.01" id="simMao" value="3.00" oninput="updateSimulador()"></div>
+              <div class="field"><label>Margem alvo (%)</label><input type="number" step="1" id="simMargem" value="65" oninput="updateSimulador()"></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Frasco</th><th class="num">Custo Total</th><th class="num">Preço Sugerido</th><th class="num">Lucro Bruto</th><th class="num">Margem %</th></tr></thead>
+                <tbody id="simTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Despesas Operacionais Registradas</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Data</th><th>Categoria</th><th>Descrição</th><th class="num">Valor</th></tr></thead>
+              <tbody id="despTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. RELATÓRIOS -->
+      <section class="view" id="view-relatorios">
+        <div class="filters-bar">
+          <div class="field">
+            <label>Tipo de relatório</label>
+            <select id="repType" onchange="renderRelatorio()">
+              <option value="estoque">Estoque Atual</option>
+              <option value="vendas_periodo">Vendas por Período</option>
+              <option value="vendas_cliente">Vendas por Cliente</option>
+              <option value="vendas_frag">Vendas por Fragrância</option>
+              <option value="producao_frag">Produção por Fragrância</option>
+              <option value="financeiro">Resultado Financeiro (DRE Simplificado)</option>
+              <option value="historico">Histórico Completo de Entradas e Saídas</option>
+            </select>
+          </div>
+          <div class="field"><label>Data inicial</label><input type="date" id="repStart" onchange="renderRelatorio()"></div>
+          <div class="field"><label>Data final</label><input type="date" id="repEnd" onchange="renderRelatorio()"></div>
+          <div class="field grow"><label>Fragrância</label><select id="repFrag" onchange="renderRelatorio()"><option value="">Todas</option></select></div>
+          <button class="btn" onclick="exportRelatorioCSV()">⤓ Exportar CSV</button>
+          <button class="btn btn-primary" onclick="window.print()">Imprimir / PDF</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title" id="repTitle">Relatório Gerencial</div></div>
+          <div class="table-wrap">
+            <table id="repTable">
+              <thead id="repHead"></thead>
+              <tbody id="repBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. INTEGRAÇÃO GOOGLE SHEETS (CODE.GS EMBUTIDO) -->
+      <section class="view" id="view-integracao">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Conexão com Google Sheets</div>
+            <span class="badge badge-gold">Tudo em 1 único arquivo HTML</span>
+          </div>
+          <p style="font-size:13px;color:var(--brown-muted);margin-bottom:14px;">
+            Este arquivo <strong>HTML funciona 100% fora do Google Sheets</strong> (direto no navegador, computador, celular ou GitHub Pages) e conversa com a sua planilha via <strong>API do Google Apps Script</strong>.
+            A URL informada abaixo fica salva automaticamente neste navegador para que você não precise colá-la toda vez.
+          </p>
+          <div class="form-grid" style="grid-template-columns:1fr auto auto;align-items:end;">
+            <div class="field">
+              <label>URL do App da Web (Google Apps Script)</label>
+              <input type="url" id="webAppUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+            </div>
+            <button class="btn btn-gold" onclick="connectWebAppUrl()">Conectar & Carregar</button>
+            <button class="btn" onclick="clearWebAppUrl()">Desconectar</button>
+          </div>
+          <div class="notice" style="margin-top:10px;margin-bottom:0;">
+            <div><strong>Planilha vinculada:</strong> Controle de Produção e Vendas - Perfumaria — <a href="https://docs.google.com/spreadsheets/d/1EpV_QQnI9USpkxLn2yf7gllRP30NXtn7U4bFGtuVrzo/edit" target="_blank" style="color:var(--brown-dark);font-weight:600;">Abrir no Google Sheets ↗</a></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Manual Rápido de Implantação</div>
+          </div>
+          <ol style="padding-left:20px;font-size:13px;line-height:1.8;color:var(--brown-dark);">
+            <li>Abra sua planilha no Google Sheets e clique em <strong>Extensões → Apps Script</strong>.</li>
+            <li>Apague o conteúdo do arquivo <code>Código.gs</code>, clique no botão <strong>Copiar código</strong> abaixo e cole lá. Salve (<code>Ctrl + S</code>). <em>Não precisa criar arquivo HTML dentro do Apps Script.</em></li>
+            <li>Clique em <strong>Implantar → Nova implantação</strong> e selecione o tipo <strong>App da Web</strong>.</li>
+            <li>Em <strong>Executar como</strong>, escolha <em>Eu</em>. Em <strong>Quem tem acesso</strong>, escolha obrigatoriamente <strong>Qualquer pessoa</strong> (necessário para que o HTML externo consiga se conectar sem bloqueio de CORS/login).</li>
+            <li>Clique em <strong>Implantar</strong>, autorize as permissões e copie a <strong>URL do App da Web</strong> (terminada em <code>/exec</code>).</li>
+            <li>Cole essa URL no campo acima e clique em <strong>Conectar &amp; Carregar</strong>. Ela ficará salva neste navegador e conectará automaticamente nas próximas vezes.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Código Google Apps Script (embutido)</div>
+            <button class="btn btn-primary btn-sm" onclick="copyEmbeddedGas()">Copiar código</button>
+          </div>
+          <textarea id="embeddedGasCode" readonly style="width:100%;min-height:280px;font-family:monospace;font-size:12px;line-height:1.45;background:#2c2119;color:#f6f2eb;padding:14px;border-radius:10px;">/**
+ * SISTEMA INTEGRADO DE PERFUMARIA ARTESANAL — BACKEND GOOGLE APPS SCRIPT
+ * Arquivo: Code.gs
+ *
+ * Planilha-base: Controle de Produção e Vendas - Perfumaria
+ * ID: 1EpV_QQnI9USpkxLn2yf7gllRP30NXtn7U4bFGtuVrzo
+ */
+
+const SPREADSHEET_ID = '1EpV_QQnI9USpkxLn2yf7gllRP30NXtn7U4bFGtuVrzo';
+
+const SHEET_NAMES = {
+  DASHBOARD: 'Dashboard',
+  CATALOGO: 'Catálogo_Fragrâncias',
+  PRODUCAO: 'Produção',
+  SAIDAS: 'Saídas',
+  ESTOQUE: 'Estoque_Atual',
+  DESPESAS: 'Despesas_Operacionais'
+};
+
+function doGet(e) {
+  if (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action === 'getAllData') {
+    return ContentService.createTextOutput(JSON.stringify(getAllData()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({
+    ok: true,
+    status: 'API Atelier Olfativo ativa — use este endpoint no seu arquivo HTML externo.'
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getSpreadsheet_() {
+  try {
+    return SpreadsheetApp.openById(SPREADSHEET_ID);
+  } catch (err) {
+    return SpreadsheetApp.getActiveSpreadsheet();
+  }
+}
+
+function norm_(val) {
+  return String(val == null ? '' : val).trim().toLowerCase();
+}
+
+function toNum_(val) {
+  if (typeof val === 'number' &amp;&amp; !isNaN(val)) return val;
+  if (val == null || val === '') return 0;
+  let s = String(val)
+    .replace(/R\$/gi, '')
+    .replace(/ml/gi, '')
+    .replace(/%/g, '')
+    .replace(/\s+/g, '')
+    .trim();
+  if (s.indexOf(',') &gt; -1 &amp;&amp; s.indexOf('.') &gt; -1) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (s.indexOf(',') &gt; -1) {
+    s = s.replace(',', '.');
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function fmtDateISO_(val) {
+  if (!val) return '';
+  if (val instanceof Date &amp;&amp; !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone() || 'America/Recife', 'yyyy-MM-dd');
+  }
+  const s = String(val).trim();
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  return s;
+}
+
+function parseDate_(str) {
+  if (!str) return '';
+  const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+  const br = String(str).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return new Date(Number(br[3]), Number(br[2]) - 1, Number(br[1]), 12, 0, 0);
+  return str;
+}
+
+function getHeaderMap_(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const map = {};
+  headers.forEach((h, i) =&gt; {
+    const key = norm_(h);
+    if (key) map[key] = i;
+  });
+  return { headers, map };
+}
+
+function ensureExtraColumns_(sheet, colNames) {
+  const info = getHeaderMap_(sheet);
+  let nextCol = info.headers.length;
+  colNames.forEach(name =&gt; {
+    const key = norm_(name);
+    if (info.map[key] === undefined) {
+      nextCol += 1;
+      sheet.getRange(1, nextCol).setValue(name).setFontWeight('bold');
+      info.map[key] = nextCol - 1;
+      info.headers.push(name);
+    }
+  });
+  return info.map;
+}
+
+function findNextDataRow_(sheet, maxRowLimit) {
+  const lastRow = Math.max(sheet.getLastRow(), 1);
+  const end = maxRowLimit ? Math.min(lastRow, maxRowLimit) : lastRow;
+  if (end &lt; 2) return 2;
+  const colA = sheet.getRange(2, 1, end - 1, 1).getValues();
+  for (let i = 0; i &lt; colA.length; i++) {
+    const v = String(colA[i][0] || '').trim();
+    if (v === '' || norm_(v) === 'totais') {
+      return i + 2;
+    }
+  }
+  return end + 1;
+}
+
+function generateNextId_(sheet, prefix, digits) {
+  const lastRow = sheet.getLastRow();
+  let maxNum = 0;
+  if (lastRow &gt;= 2) {
+    const vals = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    const re = new RegExp('^' + prefix + '-(\\d+)$', 'i');
+    vals.forEach(r =&gt; {
+      const m = String(r[0] || '').trim().match(re);
+      if (m) {
+        const num = parseInt(m[1], 10);
+        if (num &gt; maxNum) maxNum = num;
+      }
+    });
+  }
+  return prefix + '-' + String(maxNum + 1).padStart(digits, '0');
+}
+
+function deriveLoteStatus_(dataFimMaceracao, manualStatus) {
+  if (manualStatus &amp;&amp; String(manualStatus).trim() !== '') {
+    return String(manualStatus).trim();
+  }
+  if (!dataFimMaceracao) return 'Disponível para comercialização';
+  const fim = parseDate_(dataFimMaceracao);
+  if (fim instanceof Date) {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    return fim.getTime() &gt; hoje.getTime()
+      ? 'Em maceração'
+      : 'Disponível para comercialização';
+  }
+  return 'Disponível para comercialização';
+}
+
+function getAllData() {
+  const ss = getSpreadsheet_();
+  const shDash = ss.getSheetByName(SHEET_NAMES.DASHBOARD);
+  let investimentoInicial = 4000;
+  if (shDash) {
+    const c6 = shDash.getRange('C6').getValue();
+    if (c6 !== '' &amp;&amp; c6 != null) investimentoInicial = toNum_(c6);
+  }
+
+  const shCat = ss.getSheetByName(SHEET_NAMES.CATALOGO);
+  const fragrancias = [];
+  if (shCat &amp;&amp; shCat.getLastRow() &gt;= 2) {
+    const vals = shCat.getRange(2, 1, shCat.getLastRow() - 1, Math.max(shCat.getLastColumn(), 8)).getValues();
+    vals.forEach((r, idx) =&gt; {
+      const id = String(r[0] || '').trim();
+      const nome = String(r[1] || '').trim();
+      if (!id &amp;&amp; !nome) return;
+      fragrancias.push({
+        rowIndex: idx + 2, id, nome,
+        fabricante: String(r[2] || '').trim(),
+        familia: String(r[3] || '').trim(),
+        notaAprovacao: toNum_(r[4]),
+        precoRefMl: toNum_(r[5]),
+        status: String(r[6] || 'Ativa').trim(),
+        observacoes: String(r[7] || '').trim()
+      });
+    });
+  }
+
+  const shProd = ss.getSheetByName(SHEET_NAMES.PRODUCAO);
+  const producoes = [];
+  if (shProd &amp;&amp; shProd.getLastRow() &gt;= 2) {
+    const hInfo = getHeaderMap_(shProd);
+    const totalCols = Math.max(shProd.getLastColumn(), 10);
+    const vals = shProd.getRange(2, 1, shProd.getLastRow() - 1, totalCols).getValues();
+    const getExtra = (row, name) =&gt; {
+      const idx = hInfo.map[norm_(name)];
+      return idx !== undefined ? row[idx] : '';
+    };
+    vals.forEach((r, idx) =&gt; {
+      const id = String(r[0] || '').trim();
+      const nome = String(r[2] || '').trim();
+      if (!id &amp;&amp; !nome) return;
+      const vol = toNum_(r[4]);
+      const custo = toNum_(r[6]);
+      const dataFim = fmtDateISO_(r[8]);
+      const rawStatus = getExtra(r, 'Situacao_Lote');
+      producoes.push({
+        rowIndex: idx + 2, idLote: id,
+        dataProducao: fmtDateISO_(r[1]),
+        nomeFragrancia: nome,
+        fabricante: String(r[3] || '').trim(),
+        volumeMl: vol,
+        concentracaoPct: toNum_(r[5]) &lt;= 1 &amp;&amp; toNum_(r[5]) &gt; 0 ? +(toNum_(r[5]) * 100).toFixed(2) : toNum_(r[5]),
+        custoLote: custo,
+        custoPorMl: vol &gt; 0 ? +(custo / vol).toFixed(4) : toNum_(r[7]),
+        dataFimMaceracao: dataFim,
+        observacoes: String(r[9] || '').trim(),
+        qtdEssenciaMl: toNum_(getExtra(r, 'Qtd_Essencia_ml')),
+        qtdAlcoolMl: toNum_(getExtra(r, 'Qtd_Alcool_ml')),
+        outrosCompMl: toNum_(getExtra(r, 'Outros_Componentes')),
+        custoEssencia: toNum_(getExtra(r, 'Custo_Essencia_R$')),
+        custoAlcool: toNum_(getExtra(r, 'Custo_Alcool_R$')),
+        custoOutros: toNum_(getExtra(r, 'Custo_Outros_R$')),
+        dataLiberacao: fmtDateISO_(getExtra(r, 'Data_Liberacao')),
+        situacao: deriveLoteStatus_(dataFim, rawStatus)
+      });
+    });
+  }
+
+  const shSai = ss.getSheetByName(SHEET_NAMES.SAIDAS);
+  const saidas = [];
+  if (shSai &amp;&amp; shSai.getLastRow() &gt;= 2) {
+    const hInfo = getHeaderMap_(shSai);
+    const totalCols = Math.max(shSai.getLastColumn(), 13);
+    const vals = shSai.getRange(2, 1, shSai.getLastRow() - 1, totalCols).getValues();
+    const getExtra = (row, name) =&gt; {
+      const idx = hInfo.map[norm_(name)];
+      return idx !== undefined ? row[idx] : '';
+    };
+    vals.forEach((r, idx) =&gt; {
+      const id = String(r[0] || '').trim();
+      const nome = String(r[3] || '').trim();
+      if (!id &amp;&amp; !nome) return;
+      const tipo = String(r[2] || '').trim();
+      const tam = toNum_(r[5]);
+      const qtd = toNum_(r[6]);
+      const vol = tam * qtd || toNum_(r[7]);
+      const unit = toNum_(r[8]);
+      const tot = norm_(tipo) === 'venda' ? (unit * qtd || toNum_(r[9])) : 0;
+      saidas.push({
+        rowIndex: idx + 2, idSaida: id,
+        data: fmtDateISO_(r[1]),
+        tipoSaida: tipo,
+        nomeFragrancia: nome,
+        fabricante: String(r[4] || '').trim(),
+        tamanhoMl: tam, qtdFrascos: qtd,
+        volumeBaixadoMl: vol, valorUnitario: unit, valorTotal: tot,
+        cliente: String(r[10] || '').trim(),
+        notaCliente: r[11] === '' ? '' : toNum_(r[11]),
+        observacoes: String(r[12] || '').trim(),
+        loteOrigem: String(getExtra(r, 'Lote_Origem') || '').trim(),
+        formaPagamento: String(getExtra(r, 'Forma_Pagamento') || '').trim()
+      });
+    });
+  }
+
+  const shEst = ss.getSheetByName(SHEET_NAMES.ESTOQUE);
+  const estoquePlanilha = [];
+  if (shEst &amp;&amp; shEst.getLastRow() &gt;= 2) {
+    const vals = shEst.getRange(2, 1, shEst.getLastRow() - 1, Math.max(shEst.getLastColumn(), 10)).getValues();
+    vals.forEach(r =&gt; {
+      const id = String(r[0] || '').trim();
+      if (!id || norm_(id) === 'totais') return;
+      estoquePlanilha.push({
+        id, nome: String(r[1] || '').trim(),
+        fabricante: String(r[2] || '').trim(),
+        produzidoMl: toNum_(r[3]), vendidoMl: toNum_(r[4]),
+        usoAmostrasMl: toNum_(r[5]), saldoMl: toNum_(r[6]),
+        aprovacaoMedia: toNum_(r[7]), precoRefMl: toNum_(r[8]),
+        potencialR$: toNum_(r[9])
+      });
+    });
+  }
+
+  const shDesp = ss.getSheetByName(SHEET_NAMES.DESPESAS);
+  const despesas = [];
+  if (shDesp &amp;&amp; shDesp.getLastRow() &gt;= 2) {
+    const vals = shDesp.getRange(2, 1, shDesp.getLastRow() - 1, 5).getValues();
+    vals.forEach((r, idx) =&gt; {
+      if (!r[0] &amp;&amp; !r[2]) return;
+      despesas.push({
+        rowIndex: idx + 2, id: String(r[0] || '').trim(),
+        data: fmtDateISO_(r[1]), descricao: String(r[2] || '').trim(),
+        categoria: String(r[3] || '').trim(), valor: toNum_(r[4])
+      });
+    });
+  }
+
+  return {
+    ok: true, updatedAt: new Date().toISOString(),
+    investimentoInicial, fragrancias, producoes, saidas, estoquePlanilha, despesas
+  };
+}
+
+function saveFragrancia(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!payload || !payload.nome || !payload.fabricante) throw new Error('Nome e fabricante são obrigatórios.');
+    const ss = getSpreadsheet_();
+    const sh = ss.getSheetByName(SHEET_NAMES.CATALOGO);
+    if (!sh) throw new Error('Aba Catálogo_Fragrâncias não encontrada.');
+    const preco = toNum_(payload.precoRefMl);
+    if (preco &lt; 0) throw new Error('O preço de referência por ml não pode ser negativo.');
+    const nota = toNum_(payload.notaAprovacao);
+    const status = String(payload.status || 'Ativa').trim();
+
+    if (payload.rowIndex &amp;&amp; Number(payload.rowIndex) &gt;= 2 &amp;&amp; payload.id) {
+      const row = Number(payload.rowIndex);
+      sh.getRange(row, 1, 1, 8).setValues([[
+        payload.id, String(payload.nome).trim(), String(payload.fabricante).trim(),
+        String(payload.familia || '').trim(), nota, preco, status, String(payload.observacoes || '').trim()
+      ]]);
+      return { ok: true, message: 'Fragrância atualizada com sucesso!', id: payload.id };
+    }
+
+    const lastRow = sh.getLastRow();
+    if (lastRow &gt;= 2) {
+      const nomes = sh.getRange(2, 2, lastRow - 1, 1).getValues();
+      if (nomes.some(r =&gt; norm_(r[0]) === norm_(payload.nome))) throw new Error('Já existe uma fragrância com este nome.');
+    }
+
+    const newId = payload.id &amp;&amp; String(payload.id).trim() ? String(payload.id).trim().toUpperCase() : generateNextId_(sh, 'FRAG', 2);
+    const targetRow = findNextDataRow_(sh);
+    sh.getRange(targetRow, 1, 1, 8).setValues([[
+      newId, String(payload.nome).trim(), String(payload.fabricante).trim(),
+      String(payload.familia || '').trim(), nota, preco, status, String(payload.observacoes || '').trim()
+    ]]);
+    SpreadsheetApp.flush();
+    return { ok: true, message: `Fragrância ${newId} cadastrada com sucesso!`, id: newId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function toggleStatusFragrancia(rowIndex, newStatus) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = getSpreadsheet_();
+    const sh = ss.getSheetByName(SHEET_NAMES.CATALOGO);
+    if (!sh) throw new Error('Aba Catálogo_Fragrâncias não encontrada.');
+    sh.getRange(Number(rowIndex), 7).setValue(String(newStatus || 'Pausada'));
+    SpreadsheetApp.flush();
+    return { ok: true, message: `Status alterado para ${newStatus}.` };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function saveProducao(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!payload || !payload.nomeFragrancia) throw new Error('Selecione uma fragrância válida.');
+    const vol = toNum_(payload.volumeMl);
+    if (vol &lt;= 0) throw new Error('O volume produzido em ml deve ser maior que zero.');
+    const custoEss = toNum_(payload.custoEssencia);
+    const custoAlc = toNum_(payload.custoAlcool);
+    const custoOut = toNum_(payload.custoOutros);
+    const custoTotal = (custoEss + custoAlc + custoOut) &gt; 0 ? +(custoEss + custoAlc + custoOut).toFixed(2) : toNum_(payload.custoLote);
+    const ss = getSpreadsheet_();
+    const sh = ss.getSheetByName(SHEET_NAMES.PRODUCAO);
+    if (!sh) throw new Error('Aba Produção não encontrada.');
+    const extraMap = ensureExtraColumns_(sh, ['Qtd_Essencia_ml','Qtd_Alcool_ml','Outros_Componentes','Custo_Essencia_R$','Custo_Alcool_R$','Custo_Outros_R$','Data_Liberacao','Situacao_Lote']);
+    const newId = payload.idLote &amp;&amp; String(payload.idLote).trim() ? String(payload.idLote).trim().toUpperCase() : generateNextId_(sh, 'LOTE', 3);
+    const row = findNextDataRow_(sh);
+    const concDecimal = toNum_(payload.concentracaoPct) &gt; 1 ? toNum_(payload.concentracaoPct) / 100 : toNum_(payload.concentracaoPct);
+    sh.getRange(row, 1).setValue(newId);
+    sh.getRange(row, 2).setValue(parseDate_(payload.dataProducao || fmtDateISO_(new Date())));
+    sh.getRange(row, 3).setValue(String(payload.nomeFragrancia).trim());
+    if (!sh.getRange(row, 4).getFormula()) sh.getRange(row, 4).setValue(String(payload.fabricante || '').trim());
+    sh.getRange(row, 5).setValue(vol);
+    sh.getRange(row, 6).setValue(concDecimal);
+    sh.getRange(row, 7).setValue(custoTotal);
+    if (!sh.getRange(row, 8).getFormula()) sh.getRange(row, 8).setFormula(`=IF(E${row}&gt;0, G${row}/E${row}, 0)`);
+    sh.getRange(row, 9).setValue(payload.dataFimMaceracao ? parseDate_(payload.dataFimMaceracao) : '');
+    sh.getRange(row, 10).setValue(String(payload.observacoes || '').trim());
+    sh.getRange(row, extraMap[norm_('Qtd_Essencia_ml')] + 1).setValue(toNum_(payload.qtdEssenciaMl));
+    sh.getRange(row, extraMap[norm_('Qtd_Alcool_ml')] + 1).setValue(toNum_(payload.qtdAlcoolMl));
+    sh.getRange(row, extraMap[norm_('Outros_Componentes')] + 1).setValue(String(payload.outrosComp || '').trim());
+    sh.getRange(row, extraMap[norm_('Custo_Essencia_R$')] + 1).setValue(custoEss);
+    sh.getRange(row, extraMap[norm_('Custo_Alcool_R$')] + 1).setValue(custoAlc);
+    sh.getRange(row, extraMap[norm_('Custo_Outros_R$')] + 1).setValue(custoOut);
+    sh.getRange(row, extraMap[norm_('Data_Liberacao')] + 1).setValue(payload.dataLiberacao ? parseDate_(payload.dataLiberacao) : '');
+    sh.getRange(row, extraMap[norm_('Situacao_Lote')] + 1).setValue(String(payload.situacao || 'Em maceração').trim());
+    SpreadsheetApp.flush();
+    return { ok: true, message: `Lote ${newId} registrado com sucesso!`, id: newId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateLoteStatus(rowIndex, novaSituacao, dataLiberacao) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = getSpreadsheet_();
+    const sh = ss.getSheetByName(SHEET_NAMES.PRODUCAO);
+    if (!sh) throw new Error('Aba Produção não encontrada.');
+    const row = Number(rowIndex);
+    const extraMap = ensureExtraColumns_(sh, ['Data_Liberacao', 'Situacao_Lote']);
+    sh.getRange(row, extraMap[norm_('Situacao_Lote')] + 1).setValue(String(novaSituacao).trim());
+    if (dataLiberacao || novaSituacao === 'Disponível para comercialização') {
+      sh.getRange(row, extraMap[norm_('Data_Liberacao')] + 1).setValue(parseDate_(dataLiberacao || fmtDateISO_(new Date())));
+    }
+    SpreadsheetApp.flush();
+    return { ok: true, message: `Situação do lote atualizada para: ${novaSituacao}.` };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function saveSaida(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!payload || !payload.nomeFragrancia || !payload.tipoSaida) throw new Error('Tipo de saída e fragrância são obrigatórios.');
+    const tam = toNum_(payload.tamanhoMl);
+    const qtd = toNum_(payload.qtdFrascos);
+    if (tam &lt;= 0 || qtd &lt;= 0) throw new Error('Tamanho do frasco e quantidade devem ser maiores que zero.');
+    const volumeBaixado = tam * qtd;
+    const isVenda = norm_(payload.tipoSaida) === 'venda';
+    const valorUnit = isVenda ? toNum_(payload.valorUnitario) : 0;
+    const ss = getSpreadsheet_();
+    const sh = ss.getSheetByName(SHEET_NAMES.SAIDAS);
+    if (!sh) throw new Error('Aba Saídas não encontrada.');
+    const extraMap = ensureExtraColumns_(sh, ['Lote_Origem', 'Forma_Pagamento']);
+    const newId = payload.idSaida &amp;&amp; String(payload.idSaida).trim() ? String(payload.idSaida).trim().toUpperCase() : generateNextId_(sh, 'SAI', 3);
+    const row = findNextDataRow_(sh);
+    sh.getRange(row, 1).setValue(newId);
+    sh.getRange(row, 2).setValue(parseDate_(payload.data || fmtDateISO_(new Date())));
+    sh.getRange(row, 3).setValue(String(payload.tipoSaida).trim());
+    sh.getRange(row, 4).setValue(String(payload.nomeFragrancia).trim());
+    if (!sh.getRange(row, 5).getFormula()) sh.getRange(row, 5).setValue(String(payload.fabricante || '').trim());
+    sh.getRange(row, 6).setValue(tam);
+    sh.getRange(row, 7).setValue(qtd);
+    if (!sh.getRange(row, 8).getFormula()) sh.getRange(row, 8).setFormula(`=F${row}*G${row}`);
+    sh.getRange(row, 9).setValue(valorUnit);
+    if (!sh.getRange(row, 10).getFormula()) sh.getRange(row, 10).setFormula(`=IF(C${row}="Venda", G${row}*I${row}, 0)`);
+    sh.getRange(row, 11).setValue(String(payload.cliente || '').trim());
+    sh.getRange(row, 12).setValue(payload.notaCliente !== '' &amp;&amp; payload.notaCliente != null ? toNum_(payload.notaCliente) : '');
+    sh.getRange(row, 13).setValue(String(payload.observacoes || '').trim());
+    sh.getRange(row, extraMap[norm_('Lote_Origem')] + 1).setValue(String(payload.loteOrigem || '').trim());
+    sh.getRange(row, extraMap[norm_('Forma_Pagamento')] + 1).setValue(String(payload.formaPagamento || '').trim());
+    SpreadsheetApp.flush();
+    return { ok: true, message: `Movimentação ${newId} registrada (${volumeBaixado} ml baixados).`, id: newId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateInvestimento(novoValor) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const val = toNum_(novoValor);
+    const ss = getSpreadsheet_();
+    const sh = ss.getSheetByName(SHEET_NAMES.DASHBOARD);
+    if (!sh) throw new Error('Aba Dashboard não encontrada.');
+    sh.getRange('C6').setValue(val);
+    SpreadsheetApp.flush();
+    return { ok: true, message: 'Investimento inicial atualizado!' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function saveDespesa(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const valor = toNum_(payload.valor);
+    if (!payload.descricao || valor &lt;= 0) throw new Error('Informe descrição e valor positivo.');
+    const ss = getSpreadsheet_();
+    let sh = ss.getSheetByName(SHEET_NAMES.DESPESAS);
+    if (!sh) {
+      sh = ss.insertSheet(SHEET_NAMES.DESPESAS);
+      sh.getRange(1, 1, 1, 5).setValues([['ID_Despesa', 'Data', 'Descrição', 'Categoria', 'Valor_R$']]).setFontWeight('bold');
+    }
+    const newId = generateNextId_(sh, 'DESP', 3);
+    const row = findNextDataRow_(sh);
+    sh.getRange(row, 1, 1, 5).setValues([[newId, parseDate_(payload.data || fmtDateISO_(new Date())), String(payload.descricao).trim(), String(payload.categoria || 'Operacional').trim(), valor]]);
+    SpreadsheetApp.flush();
+    return { ok: true, message: `Despesa ${newId} registrada!`, id: newId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents || '{}');
+    const action = body.action;
+    const args = Array.isArray(body.args) ? body.args : [];
+    const ALLOWED = {
+      getAllData, saveFragrancia, toggleStatusFragrancia, saveProducao,
+      updateLoteStatus, saveSaida, updateInvestimento, saveDespesa
+    };
+    if (!ALLOWED[action]) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Ação inválida: ' + action }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(JSON.stringify(ALLOWED[action].apply(null, args)))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err.message || err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+</textarea>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+ * ESTADO GLOBAL & DADOS DE PRÉ-VISUALIZAÇÃO
+ * ===================================================================== */
+const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+
+const APP_DATA = {
+  investimentoInicial: 4000,
+  fragrancias: [],
+  producoes: [],
+  saidas: [],
+  estoquePlanilha: [],
+  despesas: [],
+  updatedAt: ''
+};
+
+// Dados iniciais de pré-visualização (usados automaticamente enquanto não houver URL /exec conectada)
+const PREVIEW_DATA = {
+  investimentoInicial: 4000,
+  fragrancias: [
+    { rowIndex: 2, id: 'FRAG-01', nome: 'Baunilha Bourbon & Âmbar', fabricante: 'Givaudan', familia: 'Oriental Baunilha', notaAprovacao: 9.4, precoRefMl: 3.5, status: 'Ativa', observacoes: 'Alta fixação, campeã de vendas' },
+    { rowIndex: 3, id: 'FRAG-02', nome: 'Bergamota & Cedro Branco', fabricante: 'Firmenich', familia: 'Cítrico Amadeirado', notaAprovacao: 8.9, precoRefMl: 3.2, status: 'Ativa', observacoes: 'Fresco para uso diurno' },
+    { rowIndex: 4, id: 'FRAG-03', nome: 'Rosa Damascena & Oud', fabricante: 'Symrise', familia: 'Floral Amadeirado', notaAprovacao: 8.5, precoRefMl: 4.0, status: 'Teste', observacoes: 'Lote piloto em avaliação' }
+  ],
+  producoes: [
+    { rowIndex: 2, idLote: 'LOTE-001', dataProducao: '2026-09-10', nomeFragrancia: 'Baunilha Bourbon & Âmbar', fabricante: 'Givaudan', volumeMl: 500, concentracaoPct: 20, custoLote: 450, custoPorMl: 0.9, dataFimMaceracao: '2026-10-10', observacoes: 'Maceração 30 dias', situacao: 'Disponível para comercialização' },
+    { rowIndex: 3, idLote: 'LOTE-002', dataProducao: '2026-10-05', nomeFragrancia: 'Bergamota & Cedro Branco', fabricante: 'Firmenich', volumeMl: 400, concentracaoPct: 18, custoLote: 340, custoPorMl: 0.85, dataFimMaceracao: '2026-11-04', observacoes: 'Essência cítrica', situacao: 'Disponível para comercialização' },
+    { rowIndex: 4, idLote: 'LOTE-003', dataProducao: '2026-11-12', nomeFragrancia: 'Rosa Damascena & Oud', fabricante: 'Symrise', volumeMl: 300, concentracaoPct: 22, custoLote: 360, custoPorMl: 1.2, dataFimMaceracao: '2026-12-12', observacoes: 'Lote teste concentrado', situacao: 'Disponível para comercialização' }
+  ],
+  saidas: [
+    { rowIndex: 2, idSaida: 'SAI-001', data: '2026-10-18', tipoSaida: 'Venda', nomeFragrancia: 'Baunilha Bourbon & Âmbar', fabricante: 'Givaudan', tamanhoMl: 30, qtdFrascos: 4, volumeBaixadoMl: 120, valorUnitario: 105, valorTotal: 420, cliente: 'Mariana Silva', notaCliente: 9.5, formaPagamento: 'Pix', loteOrigem: 'LOTE-001', observacoes: 'Venda direta' },
+    { rowIndex: 3, idSaida: 'SAI-002', data: '2026-11-08', tipoSaida: 'Venda', nomeFragrancia: 'Bergamota & Cedro Branco', fabricante: 'Firmenich', tamanhoMl: 20, qtdFrascos: 3, volumeBaixadoMl: 60, valorUnitario: 70, valorTotal: 210, cliente: 'Carlos Eduardo', notaCliente: 9.0, formaPagamento: 'Pix', loteOrigem: 'LOTE-002', observacoes: 'Indicação' },
+    { rowIndex: 4, idSaida: 'SAI-003', data: '2026-11-22', tipoSaida: 'Venda', nomeFragrancia: 'Baunilha Bourbon & Âmbar', fabricante: 'Givaudan', tamanhoMl: 10, qtdFrascos: 4, volumeBaixadoMl: 40, valorUnitario: 42.5, valorTotal: 170, cliente: 'Ana Paula Costa', notaCliente: 9.8, formaPagamento: 'Cartão de Crédito', loteOrigem: 'LOTE-001', observacoes: 'Kit presente' },
+    { rowIndex: 5, idSaida: 'SAI-004', data: '2026-11-28', tipoSaida: 'Amostra Grátis', nomeFragrancia: 'Rosa Damascena & Oud', fabricante: 'Symrise', tamanhoMl: 3, qtdFrascos: 10, volumeBaixadoMl: 30, valorUnitario: 0, valorTotal: 0, cliente: 'Clientes VIP', notaCliente: 8.8, formaPagamento: '', loteOrigem: 'LOTE-003', observacoes: 'Degustação novo lote' },
+    { rowIndex: 6, idSaida: 'SAI-005', data: '2026-12-05', tipoSaida: 'Uso Pessoal', nomeFragrancia: 'Bergamota & Cedro Branco', fabricante: 'Firmenich', tamanhoMl: 30, qtdFrascos: 1, volumeBaixadoMl: 30, valorUnitario: 0, valorTotal: 0, cliente: 'Uso Próprio', notaCliente: 9.0, formaPagamento: '', loteOrigem: 'LOTE-002', observacoes: 'Teste de fixação diária' }
+  ],
+  estoquePlanilha: [],
+  despesas: []
+};
+
+/* =====================================================================
+ * UTILITÁRIOS
+ * ===================================================================== */
+const fmtBRL = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtNum = (v, d = 0) => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtDate = iso => {
+  if (!iso) return '—';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s == null ? '' : s).trim().toLowerCase();
+
+function showLoading(on) { document.getElementById('loadingBar').classList.toggle('show', !!on); }
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 4200);
+}
+function toggleSidebar(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('backdrop').classList.toggle('open', open);
+}
+
+const VIEW_TITLES = {
+  dashboard: 'Dashboard — Painel Gerencial',
+  fragrancias: 'Cadastro de Fragrâncias',
+  producao: 'Produção & Controle de Lotes',
+  estoque: 'Controle de Estoque & Envase',
+  saidas: 'Vendas & Movimentações de Saída',
+  custos: 'Custos, Despesas & Formação de Preço',
+  relatorios: 'Relatórios Gerenciais',
+  integracao: 'Integração Google Sheets'
+};
+
+function go(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.querySelector(`.nav-btn[data-view="${view}"]`).classList.add('active');
+  document.getElementById('pageTitle').textContent = VIEW_TITLES[view] || 'Atelier Olfativo';
+  toggleSidebar(false);
+  if (view === 'relatorios') renderRelatorio();
+  if (view === 'custos') updateSimulador();
+}
+
+/* =====================================================================
+ * COMUNICAÇÃO COM GOOGLE APPS SCRIPT + SIMULAÇÃO LOCAL EM PRÉ-VISUALIZAÇÃO
+ * ===================================================================== */
+const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw5X7fixYRgyKpZ7KL5LNww1XQ4g2MEaLx3MFP-tll8etrsVRpVbTvZBH3T1U2W3xzg/exec';
+const STORAGE_KEY_URL = 'atelier_olfativo_webapp_url';
+
+let WEB_APP_URL = (() => {
+  try {
+    return (localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_WEB_APP_URL || '').trim();
+  } catch (e) {
+    return DEFAULT_WEB_APP_URL;
+  }
+})();
+
+function connectWebAppUrl() {
+  const url = (document.getElementById('webAppUrlInput').value || '').trim();
+  if (!url.startsWith('https://script.google.com/macros/s/') || !url.includes('/exec')) {
+    return toast('Informe a URL completa do App da Web (https://script.google.com/macros/s/.../exec).', 'error');
+  }
+  WEB_APP_URL = url;
+  try { localStorage.setItem(STORAGE_KEY_URL, url); } catch (e) {}
+  loadAllData();
+}
+
+function clearWebAppUrl() {
+  WEB_APP_URL = '';
+  try { localStorage.removeItem(STORAGE_KEY_URL); } catch (e) {}
+  document.getElementById('webAppUrlInput').value = '';
+  toast('URL desconectada e removida deste navegador.');
+  loadAllData();
+}
+
+function copyEmbeddedGas() {
+  const ta = document.getElementById('embeddedGasCode');
+  ta.select();
+  ta.setSelectionRange(0, 999999);
+  try {
+    document.execCommand('copy');
+    toast('Código Google Apps Script copiado!');
+  } catch (e) {
+    toast('Selecione e copie o código manualmente (Ctrl+C).', 'error');
+  }
+}
+
+function localSimulate(fnName, args) {
+  if (fnName === 'saveFragrancia') {
+    const p = args[0];
+    if (p.rowIndex) {
+      const idx = APP_DATA.fragrancias.findIndex(x => x.rowIndex == p.rowIndex);
+      if (idx >= 0) {
+        APP_DATA.fragrancias[idx] = {
+          rowIndex: Number(p.rowIndex), id: p.id, nome: p.nome, fabricante: p.fabricante,
+          familia: p.familia, notaAprovacao: Number(p.notaAprovacao) || 0,
+          precoRefMl: Number(p.precoRefMl) || 0, status: p.status, observacoes: p.observacoes
+        };
+        return { ok: true, message: `[Pré-visualização] Fragrância ${p.id} atualizada.` };
+      }
+    }
+    const nextNum = APP_DATA.fragrancias.length + 1;
+    const id = (p.id && p.id.trim()) ? p.id.trim().toUpperCase() : `FRAG-${String(nextNum).padStart(2, '0')}`;
+    APP_DATA.fragrancias.push({
+      rowIndex: nextNum + 1, id, nome: p.nome, fabricante: p.fabricante,
+      familia: p.familia, notaAprovacao: Number(p.notaAprovacao) || 0,
+      precoRefMl: Number(p.precoRefMl) || 0, status: p.status || 'Ativa', observacoes: p.observacoes
+    });
+    return { ok: true, message: `[Pré-visualização] Fragrância ${id} adicionada.` };
+  }
+  if (fnName === 'toggleStatusFragrancia') {
+    const [rowIndex, newStatus] = args;
+    const f = APP_DATA.fragrancias.find(x => x.rowIndex == rowIndex);
+    if (f) f.status = newStatus;
+    return { ok: true, message: `[Pré-visualização] Status alterado para ${newStatus}.` };
+  }
+  if (fnName === 'saveProducao') {
+    const p = args[0];
+    const nextNum = APP_DATA.producoes.length + 1;
+    const idLote = (p.idLote && p.idLote.trim()) ? p.idLote.trim().toUpperCase() : `LOTE-${String(nextNum).padStart(3, '0')}`;
+    const vol = Number(p.volumeMl) || 0;
+    const custo = (Number(p.custoEssencia) || 0) + (Number(p.custoAlcool) || 0) + (Number(p.custoOutros) || 0);
+    APP_DATA.producoes.push({
+      rowIndex: nextNum + 1, idLote, dataProducao: p.dataProducao, nomeFragrancia: p.nomeFragrancia,
+      fabricante: p.fabricante, volumeMl: vol, concentracaoPct: Number(p.concentracaoPct) || 0,
+      custoLote: custo, custoPorMl: vol > 0 ? +(custo / vol).toFixed(4) : 0,
+      dataFimMaceracao: p.dataFimMaceracao, observacoes: p.observacoes, situacao: p.situacao
+    });
+    return { ok: true, message: `[Pré-visualização] Lote ${idLote} registrado.` };
+  }
+  if (fnName === 'updateLoteStatus') {
+    const [rowIndex, novaSituacao] = args;
+    const l = APP_DATA.producoes.find(x => x.rowIndex == rowIndex);
+    if (l) l.situacao = novaSituacao;
+    return { ok: true, message: `[Pré-visualização] Lote atualizado para: ${novaSituacao}.` };
+  }
+  if (fnName === 'saveSaida') {
+    const p = args[0];
+    const tam = Number(p.tamanhoMl) || 0;
+    const qtd = Number(p.qtdFrascos) || 0;
+    const vol = tam * qtd;
+    const isVenda = norm(p.tipoSaida) === 'venda';
+    const unit = isVenda ? (Number(p.valorUnitario) || 0) : 0;
+    const nextNum = APP_DATA.saidas.length + 1;
+    const idSaida = `SAI-${String(nextNum).padStart(3, '0')}`;
+    APP_DATA.saidas.push({
+      rowIndex: nextNum + 1, idSaida, data: p.data, tipoSaida: p.tipoSaida,
+      nomeFragrancia: p.nomeFragrancia, fabricante: p.fabricante,
+      tamanhoMl: tam, qtdFrascos: qtd, volumeBaixadoMl: vol,
+      valorUnitario: unit, valorTotal: isVenda ? unit * qtd : 0,
+      cliente: p.cliente, notaCliente: p.notaCliente, formaPagamento: p.formaPagamento,
+      loteOrigem: p.loteOrigem, observacoes: p.observacoes
+    });
+    return { ok: true, message: `[Pré-visualização] Movimentação ${idSaida} registrada (${vol} ml).` };
+  }
+  if (fnName === 'updateInvestimento') {
+    APP_DATA.investimentoInicial = Number(args[0]) || 0;
+    return { ok: true, message: '[Pré-visualização] Investimento inicial atualizado.' };
+  }
+  if (fnName === 'saveDespesa') {
+    const p = args[0];
+    const nextNum = APP_DATA.despesas.length + 1;
+    const id = `DESP-${String(nextNum).padStart(3, '0')}`;
+    APP_DATA.despesas.push({
+      rowIndex: nextNum + 1, id, data: p.data, categoria: p.categoria,
+      descricao: p.descricao, valor: Number(p.valor) || 0
+    });
+    return { ok: true, message: `[Pré-visualização] Despesa ${id} lançada.` };
+  }
+  return { ok: true };
+}
+
+function callServer(fnName, ...args) {
+  if (IS_GAS) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
+        [fnName](...args);
+    });
+  }
+  if (WEB_APP_URL) {
+    return fetch(WEB_APP_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: fnName, args: args })
+    })
+      .then(async r => {
+        const text = await r.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          throw new Error('A resposta do Apps Script não veio em JSON. Verifique se o App da Web foi implantado com acesso "Qualquer pessoa" e se a URL termina em /exec.');
+        }
+        if (data && data.ok === false && data.error) throw new Error(data.error);
+        return data;
+      });
+  }
+  // Em modo pré-visualização, simula localmente sem travar a interface
+  return Promise.resolve(localSimulate(fnName, args));
+}
+
+async function loadAllData(keepLocal = false) {
+  showLoading(true);
+  const dot = document.getElementById('connDot');
+  const lbl = document.getElementById('connLabel');
+  const banner = document.getElementById('modeBanner');
+
+  try {
+    if (IS_GAS || WEB_APP_URL) {
+      const res = await callServer('getAllData');
+      Object.assign(APP_DATA, res);
+      dot.className = 'conn-dot online';
+      lbl.textContent = IS_GAS ? 'Google Sheets conectado' : 'Conectado via Web App';
+      banner.innerHTML = '';
+    } else {
+      if (!keepLocal || !APP_DATA.fragrancias.length) {
+        Object.assign(APP_DATA, JSON.parse(JSON.stringify(PREVIEW_DATA)));
+      }
+      dot.className = 'conn-dot demo';
+      lbl.textContent = 'Pré-visualização local';
+      banner.innerHTML = `<div class="notice warning">Modo pré-visualização: você pode navegar, cadastrar e simular normalmente. Para gravar diretamente na sua planilha do Google Sheets, abra a aba <strong>Integração Sheets</strong> e informe a URL <code>/exec</code> do Apps Script.</div>`;
+    }
+    document.getElementById('lastSync').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+    populateDropdowns();
+    renderAll();
+  } catch (err) {
+    dot.className = 'conn-dot';
+    lbl.textContent = 'Erro de conexão';
+    banner.innerHTML = `<div class="notice danger">${esc(err.message)}</div>`;
+    toast(err.message, 'error');
+  } finally {
+    showLoading(false);
+  }
+}
+
+/* =====================================================================
+ * CÁLCULOS CONSOLIDADOS (ESTOQUE, CUSTO, RECEITA)
+ * ===================================================================== */
+function computeEstoque() {
+  const byName = new Map();
+  APP_DATA.fragrancias.forEach(f => {
+    byName.set(norm(f.nome), {
+      id: f.id, nome: f.nome, fabricante: f.fabricante,
+      precoRefMl: f.precoRefMl, status: f.status,
+      produzido: 0, vendido: 0, amostras: 0, usoPessoal: 0, perdas: 0, outras: 0,
+      custoTotalProd: 0, saldo: 0, potencial: 0, receita: 0, qtdVendas: 0
+    });
+  });
+
+  APP_DATA.producoes.forEach(p => {
+    const k = norm(p.nomeFragrancia);
+    if (!byName.has(k)) {
+      byName.set(k, {
+        id: '—', nome: p.nomeFragrancia, fabricante: p.fabricante,
+        precoRefMl: 0, status: 'Ativa',
+        produzido: 0, vendido: 0, amostras: 0, usoPessoal: 0, perdas: 0, outras: 0,
+        custoTotalProd: 0, saldo: 0, potencial: 0, receita: 0, qtdVendas: 0
+      });
+    }
+    const item = byName.get(k);
+    item.produzido += Number(p.volumeMl) || 0;
+    item.custoTotalProd += Number(p.custoLote) || 0;
+  });
+
+  APP_DATA.saidas.forEach(s => {
+    const k = norm(s.nomeFragrancia);
+    if (!byName.has(k)) return;
+    const item = byName.get(k);
+    const t = norm(s.tipoSaida);
+    const v = Number(s.volumeBaixadoMl) || 0;
+    if (t === 'venda') { item.vendido += v; item.receita += Number(s.valorTotal) || 0; item.qtdVendas += 1; }
+    else if (t.includes('amostra')) item.amostras += v;
+    else if (t.includes('uso')) item.usoPessoal += v;
+    else if (t.includes('perda')) item.perdas += v;
+    else item.outras += v;
+  });
+
+  return Array.from(byName.values()).map(it => {
+    it.saldo = it.produzido - it.vendido - it.amostras - it.usoPessoal - it.perdas - it.outras;
+    it.potencial = Math.max(0, it.saldo) * (Number(it.precoRefMl) || 0);
+    it.custoMedioMl = it.produzido > 0 ? it.custoTotalProd / it.produzido : 0;
+    return it;
+  });
+}
+
+function populateDropdowns() {
+  const fragOptions = APP_DATA.fragrancias.map(f => `<option value="${esc(f.nome)}">${esc(f.nome)} (${esc(f.fabricante)})</option>`).join('');
+  ['dashFrag', 'repFrag'].forEach(id => {
+    const el = document.getElementById(id);
+    const cur = el.value;
+    el.innerHTML = `<option value="">Todas as fragrâncias</option>` + fragOptions;
+    el.value = cur;
+  });
+  ['prodFrag', 'saiFrag'].forEach(id => {
+    const el = document.getElementById(id);
+    const cur = el.value;
+    el.innerHTML = `<option value="">Selecione...</option>` + fragOptions;
+    el.value = cur;
+  });
+  const sim = document.getElementById('simFrag');
+  const simCur = sim.value;
+  sim.innerHTML = `<option value="">Manual</option>` + fragOptions;
+  sim.value = simCur;
+  document.getElementById('invInput').value = APP_DATA.investimentoInicial || 4000;
+}
+
+function renderAll() {
+  renderDashboard();
+  renderFragrancias();
+  renderProducoes();
+  renderEstoque();
+  renderSaidas();
+  renderDespesas();
+  updateSimulador();
+}
+
+/* =====================================================================
+ * 1. DASHBOARD + GRÁFICOS SVG NATIVOS
+ * ===================================================================== */
+function clearDashFilters() {
+  document.getElementById('dashStart').value = '';
+  document.getElementById('dashEnd').value = '';
+  document.getElementById('dashFrag').value = '';
+  renderDashboard();
+}
+
+function inDateRange(iso, start, end) {
+  if (!iso) return true;
+  if (start && iso < start) return false;
+  if (end && iso > end) return false;
+  return true;
+}
+
+function renderDashboard() {
+  const start = document.getElementById('dashStart').value;
+  const end = document.getElementById('dashEnd').value;
+  const frag = document.getElementById('dashFrag').value;
+
+  const prods = APP_DATA.producoes.filter(p => inDateRange(p.dataProducao, start, end) && (!frag || norm(p.nomeFragrancia) === norm(frag)));
+  const sais = APP_DATA.saidas.filter(s => inDateRange(s.data, start, end) && (!frag || norm(s.nomeFragrancia) === norm(frag)));
+  const vendas = sais.filter(s => norm(s.tipoSaida) === 'venda');
+  const desps = APP_DATA.despesas.filter(d => inDateRange(d.data, start, end));
+  const est = computeEstoque().filter(e => !frag || norm(e.nome) === norm(frag));
+
+  const volProd = prods.reduce((a, b) => a + b.volumeMl, 0);
+  const fragsFab = new Set(prods.map(p => norm(p.nomeFragrancia))).size;
+  const lotesMac = prods.filter(p => norm(p.situacao).includes('macera')).length;
+  const lotesLib = prods.filter(p => norm(p.situacao).includes('disponível')).length;
+
+  const volDisp = est.reduce((a, b) => a + b.saldo, 0);
+  const estBaixo = est.filter(e => e.saldo > 0 && e.saldo <= 100).length;
+  const estZero = est.filter(e => e.saldo <= 0).length;
+  const potencialEst = est.reduce((a, b) => a + b.potencial, 0);
+
+  const qtdFrascosVend = vendas.reduce((a, b) => a + b.qtdFrascos, 0);
+  const volVend = vendas.reduce((a, b) => a + b.volumeBaixadoMl, 0);
+  const faturamento = vendas.reduce((a, b) => a + b.valorTotal, 0);
+  const ticketMedio = vendas.length ? faturamento / vendas.length : 0;
+
+  const custoProd = prods.reduce((a, b) => a + b.custoLote, 0);
+  const custoDesp = desps.reduce((a, b) => a + b.valor, 0);
+  const lucroBruto = faturamento - custoProd;
+  const resultadoLiq = faturamento - custoProd - custoDesp;
+  const margem = faturamento > 0 ? (resultadoLiq / faturamento) * 100 : 0;
+
+  const kpi = (label, value, sub, cls = '') =>
+    `<div class="kpi-card ${cls}"><div class="label">${label}</div><div class="value">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+
+  document.getElementById('kpiProducao').innerHTML =
+    kpi('Lotes Produzidos', fmtNum(prods.length), `${fragsFab} fragrâncias fabricadas`, 'gold') +
+    kpi('Volume Produzido', `${fmtNum(volProd)} ml`, 'Entradas acumuladas') +
+    kpi('Em Maceração', fmtNum(lotesMac), 'Bloqueados p/ venda', lotesMac ? 'warn' : '') +
+    kpi('Lotes Liberados', fmtNum(lotesLib), 'Disponíveis p/ venda', 'green');
+
+  document.getElementById('kpiEstoque').innerHTML =
+    kpi('Volume Disponível', `${fmtNum(volDisp)} ml`, `≈ ${Math.floor(Math.max(0, volDisp)/30)} frascos de 30 ml`, 'gold') +
+    kpi('Estoque Baixo (≤100 ml)', fmtNum(estBaixo), 'Atenção p/ reposição', estBaixo ? 'warn' : '') +
+    kpi('Sem Estoque / Negativo', fmtNum(estZero), 'Requer nova produção', estZero ? 'red' : '') +
+    kpi('Potencial em Estoque', fmtBRL(potencialEst), 'Ao preço de referência', 'green');
+
+  const topFragMap = {};
+  vendas.forEach(v => { topFragMap[v.nomeFragrancia] = (topFragMap[v.nomeFragrancia] || 0) + v.valorTotal; });
+  const topFrag = Object.entries(topFragMap).sort((a, b) => b[1] - a[1])[0];
+
+  document.getElementById('kpiComercial').innerHTML =
+    kpi('Vendas Realizadas', fmtNum(vendas.length), `${fmtNum(qtdFrascosVend)} frascos vendidos`) +
+    kpi('Volume Vendido', `${fmtNum(volVend)} ml`, `${fmtNum(sais.filter(s=>norm(s.tipoSaida)!=='venda').reduce((a,b)=>a+b.volumeBaixadoMl,0))} ml em amostras/uso`) +
+    kpi('Faturamento Bruto', fmtBRL(faturamento), `Ticket médio: ${fmtBRL(ticketMedio)}`, 'green') +
+    kpi('Mais Vendida', topFrag ? topFrag[0].split('&')[0].trim() : '—', topFrag ? fmtBRL(topFrag[1]) : 'Sem vendas', 'gold');
+
+  const pctRecup = APP_DATA.investimentoInicial > 0 ? (faturamento / APP_DATA.investimentoInicial) * 100 : 0;
+  document.getElementById('kpiFinanceiro').innerHTML =
+    kpi('Investimento Inicial', fmtBRL(APP_DATA.investimentoInicial), `${fmtNum(pctRecup, 1)}% recuperado`, 'gold') +
+    kpi('Custos de Produção', fmtBRL(custoProd), `Desp. operacionais: ${fmtBRL(custoDesp)}`) +
+    kpi('Lucro Bruto (Fat − Prod)', fmtBRL(lucroBruto), 'Antes de despesas extras', lucroBruto >= 0 ? 'green' : 'red') +
+    kpi('Resultado Líquido', fmtBRL(resultadoLiq), `Margem líquida: ${fmtNum(margem, 1)}%`, resultadoLiq >= 0 ? 'green' : 'red');
+
+  const fatMes = {};
+  vendas.forEach(v => { const m = (v.data || '').slice(0, 7) || 'S/Data'; fatMes[m] = (fatMes[m] || 0) + v.valorTotal; });
+  renderBarChart('chartFatPeriodo', Object.entries(fatMes).sort().map(([k, v]) => ({ label: k.slice(5)+'/'+k.slice(2,4), value: v })), '#b08d57', fmtBRL);
+  renderBarChart('chartVendasFrag', Object.entries(topFragMap).sort((a,b)=>b[1]-a[1]).map(([k,v]) => ({ label: k.split(' ')[0], value: v })), '#2c2119', fmtBRL);
+  renderBarChart('chartEstoqueDist', est.map(e => ({ label: e.nome.split(' ')[0], value: Math.max(0, e.saldo) })), '#4e7a61', v => `${fmtNum(v)} ml`);
+  const prodMes = {};
+  prods.forEach(p => { const m = (p.dataProducao || '').slice(0, 7) || 'S/Data'; prodMes[m] = (prodMes[m] || 0) + p.volumeMl; });
+  renderBarChart('chartProdEvol', Object.entries(prodMes).sort().map(([k, v]) => ({ label: k.slice(5)+'/'+k.slice(2,4), value: v })), '#6e5643', v => `${fmtNum(v)} ml`);
+  renderBarChart('chartReceitaCusto', [
+    { label: 'Receita Vendas', value: faturamento, color: '#2f6f4e' },
+    { label: 'Custo Produção', value: custoProd, color: '#9e3535' },
+    { label: 'Desp. Operac.', value: custoDesp, color: '#9a6518' },
+    { label: 'Potencial Est.', value: potencialEst, color: '#b08d57' }
+  ], '#b08d57', fmtBRL);
+}
+
+function renderBarChart(containerId, items, defaultColor, valueFmt) {
+  const box = document.getElementById(containerId);
+  if (!items || !items.length) {
+    box.innerHTML = `<div style="color:var(--brown-muted);font-size:13px;">Sem dados para o filtro selecionado.</div>`;
+    return;
+  }
+  const W = 500, H = 210, padL = 46, padR = 16, padT = 24, padB = 34;
+  const maxV = Math.max(...items.map(i => i.value), 1);
+  const bw = Math.min(58, (W - padL - padR) / items.length * 0.62);
+  const step = (W - padL - padR) / items.length;
+
+  let bars = '';
+  items.forEach((it, idx) => {
+    const h = Math.max(2, ((it.value || 0) / maxV) * (H - padT - padB));
+    const x = padL + idx * step + (step - bw) / 2;
+    const y = H - padB - h;
+    const fill = it.color || defaultColor;
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fill}" opacity="0.92"/>`;
+    bars += `<text x="${(x + bw/2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2c2119">${esc(valueFmt(it.value))}</text>`;
+    bars += `<text x="${(x + bw/2).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#7b6657">${esc(String(it.label).slice(0, 14))}</text>`;
+  });
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+    <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#e5dccd" stroke-width="1.5"/>
+    ${bars}
+  </svg>`;
+}
+
+/* =====================================================================
+ * 2. FRAGRÂNCIAS
+ * ===================================================================== */
+function renderFragrancias() {
+  const q = norm(document.getElementById('fragSearch').value);
+  const rows = APP_DATA.fragrancias.filter(f => !q || norm(f.nome).includes(q) || norm(f.fabricante).includes(q));
+  document.getElementById('fragTableBody').innerHTML = rows.length ? rows.map(f => {
+    const badge = f.status === 'Ativa' ? 'badge-success' : f.status === 'Teste' ? 'badge-warning' : 'badge-danger';
+    return `<tr>
+      <td><strong>${esc(f.id)}</strong></td>
+      <td>${esc(f.nome)}</td>
+      <td>${esc(f.fabricante)}</td>
+      <td>${esc(f.familia)}</td>
+      <td class="num">${fmtNum(f.notaAprovacao, 1)}</td>
+      <td class="num">${fmtBRL(f.precoRefMl)}</td>
+      <td><span class="badge ${badge}">${esc(f.status)}</span></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm" onclick="editFrag(${f.rowIndex})">Editar</button>
+        <button class="btn btn-sm ${f.status === 'Pausada' ? '' : 'btn-danger'}" onclick="toggleFragStatus(${f.rowIndex}, '${f.status === 'Pausada' ? 'Ativa' : 'Pausada'}')">
+          ${f.status === 'Pausada' ? 'Reativar' : 'Inativar'}
+        </button>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--brown-muted);">Nenhuma fragrância encontrada.</td></tr>`;
+}
+
+function editFrag(rowIndex) {
+  const f = APP_DATA.fragrancias.find(x => x.rowIndex === rowIndex);
+  if (!f) return;
+  document.getElementById('fragRowIndex').value = f.rowIndex;
+  document.getElementById('fragId').value = f.id;
+  document.getElementById('fragNome').value = f.nome;
+  document.getElementById('fragFab').value = f.fabricante;
+  document.getElementById('fragFam').value = f.familia;
+  document.getElementById('fragNota').value = f.notaAprovacao;
+  document.getElementById('fragPreco').value = f.precoRefMl;
+  document.getElementById('fragStatus').value = f.status;
+  document.getElementById('fragObs').value = f.observacoes;
+  document.getElementById('fragFormTitle').textContent = `Editar Fragrância (${f.id})`;
+  document.getElementById('fragSubmitBtn').textContent = 'Atualizar Fragrância';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetFragForm() {
+  document.getElementById('fragRowIndex').value = '';
+  ['fragId','fragNome','fragFab','fragFam','fragObs'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fragNota').value = '9.0';
+  document.getElementById('fragPreco').value = '3.50';
+  document.getElementById('fragStatus').value = 'Ativa';
+  document.getElementById('fragFormTitle').textContent = 'Cadastrar Nova Fragrância';
+  document.getElementById('fragSubmitBtn').textContent = 'Salvar Fragrância';
+}
+
+async function submitFragrancia(e) {
+  e.preventDefault();
+  const payload = {
+    rowIndex: document.getElementById('fragRowIndex').value,
+    id: document.getElementById('fragId').value,
+    nome: document.getElementById('fragNome').value,
+    fabricante: document.getElementById('fragFab').value,
+    familia: document.getElementById('fragFam').value,
+    notaAprovacao: document.getElementById('fragNota').value,
+    precoRefMl: document.getElementById('fragPreco').value,
+    status: document.getElementById('fragStatus').value,
+    observacoes: document.getElementById('fragObs').value
+  };
+  showLoading(true);
+  try {
+    const res = await callServer('saveFragrancia', payload);
+    toast(res.message);
+    resetFragForm();
+    await loadAllData(true);
+  } catch (err) { toast(err.message, 'error'); }
+  finally { showLoading(false); }
+}
+
+async function toggleFragStatus(rowIndex, newStatus) {
+  showLoading(true);
+  try {
+    const res = await callServer('toggleStatusFragrancia', rowIndex, newStatus);
+    toast(res.message);
+    await loadAllData(true);
+  } catch (err) { toast(err.message, 'error'); }
+  finally { showLoading(false); }
+}
+
+/* =====================================================================
+ * 3. PRODUÇÃO
+ * ===================================================================== */
+function onProdFragChange() {
+  const nome = document.getElementById('prodFrag').value;
+  const f = APP_DATA.fragrancias.find(x => x.nome === nome);
+  document.getElementById('prodFab').value = f ? f.fabricante : '';
+}
+
+function calcProdPreview() {
+  const vol = Number(document.getElementById('prodVol').value) || 0;
+  const conc = Number(document.getElementById('prodConc').value) || 0;
+  const total = (Number(document.getElementById('prodCustoEss').value) || 0)
+    + (Number(document.getElementById('prodCustoAlc').value) || 0)
+    + (Number(document.getElementById('prodCustoOut').value) || 0);
+  document.getElementById('prodTotalPreview').textContent = fmtBRL(total);
+  document.getElementById('prodMlPreview').textContent = fmtBRL(vol > 0 ? total / vol : 0);
+  document.getElementById('prodEssSug').textContent = `${fmtNum((vol * conc) / 100, 1)} ml`;
+}
+
+function renderProducoes() {
+  document.getElementById('prodTableBody').innerHTML = APP_DATA.producoes.length ? APP_DATA.producoes.map(p => {
+    const isLib = norm(p.situacao).includes('disponível');
+    const bCls = isLib ? 'badge-success' : norm(p.situacao).includes('macera') ? 'badge-warning' : 'badge-info';
+    return `<tr>
+      <td><strong>${esc(p.idLote)}</strong></td>
+      <td>${fmtDate(p.dataProducao)}</td>
+      <td>${esc(p.nomeFragrancia)}</td>
+      <td>${esc(p.fabricante)}</td>
+      <td class="num">${fmtNum(p.volumeMl)}</td>
+      <td class="num">${fmtNum(p.concentracaoPct, 1)}%</td>
+      <td class="num">${fmtBRL(p.custoLote)}</td>
+      <td class="num">${fmtBRL(p.custoPorMl)}</td>
+      <td>${fmtDate(p.dataFimMaceracao)}</td>
+      <td><span class="badge ${bCls}">${esc(p.situacao)}</span></td>
+      <td>${isLib ? '—' : `<button class="btn btn-sm btn-gold" onclick="liberarLote(${p.rowIndex}, '${esc(p.idLote)}')">Liberar</button>`}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="11" style="text-align:center;color:var(--brown-muted);">Nenhum lote registrado.</td></tr>`;
+}
+
+async function submitProducao(e) {
+  e.preventDefault();
+  const payload = {
+    idLote: document.getElementById('prodId').value,
+    dataProducao: document.getElementById('prodData').value,
+    nomeFragrancia: document.getElementById('prodFrag').value,
+    fabricante: document.getElementById('prodFab').value,
+    volumeMl: document.getElementById('prodVol').value,
+    concentracaoPct: document.getElementById('prodConc').value,
+    qtdEssenciaMl: document.getElementById('prodQtdEss').value,
+    qtdAlcoolMl: document.getElementById('prodQtdAlc').value,
+    outrosComp: document.getElementById('prodOutrosComp').value,
+    custoEssencia: document.getElementById('prodCustoEss').value,
+    custoAlcool: document.getElementById('prodCustoAlc').value,
+    custoOutros: document.getElementById('prodCustoOut').value,
+    dataFimMaceracao: document.getElementById('prodFimMac').value,
+    dataLiberacao: document.getElementById('prodDataLib').value,
+    situacao: document.getElementById('prodSituacao').value,
+    observacoes: document.getElementById('prodObs').value
+  };
+  showLoading(true);
+  try {
+    const res = await callServer('saveProducao', payload);
+    toast(res.message);
+    e.target.reset();
+    document.getElementById('prodData').value = new Date().toISOString().slice(0, 10);
+    calcProdPreview();
+    await loadAllData(true);
+  } catch (err) { toast(err.message, 'error'); }
+  finally { showLoading(false); }
+}
+
+async function liberarLote(rowIndex, idLote) {
+  showLoading(true);
+  try {
+    const res = await callServer('updateLoteStatus', rowIndex, 'Disponível para comercialização', new Date().toISOString().slice(0,10));
+    toast(res.message);
+    await loadAllData(true);
+  } catch (err) { toast(err.message, 'error'); }
+  finally { showLoading(false); }
+}
+
+/* =====================================================================
+ * 4. ESTOQUE
+ * ===================================================================== */
+function renderEstoque() {
+  const rows = computeEstoque();
+  const alerts = [];
+  rows.forEach(r => {
+    if (r.saldo < 0) alerts.push(`Estoque NEGATIVO: ${r.nome} (${fmtNum(r.saldo)} ml)`);
+    else if (r.saldo === 0) alerts.push(`Estoque ZERADO: ${r.nome}`);
+    else if (r.saldo <= 100) alerts.push(`Estoque baixo: ${r.nome} (${fmtNum(r.saldo)} ml)`);
+  });
+
+  document.getElementById('estoqueAlerts').innerHTML = alerts.length
+    ? `<div class="notice warning"><strong>Alertas de estoque:</strong> ${alerts.map(esc).join(' · ')}</div>`
+    : `<div class="notice success">Todos os saldos estão saudáveis e sem divergências negativas.</div>`;
+
+  document.getElementById('estoqueTableBody').innerHTML = rows.map(r => {
+    const st = r.saldo < 0 ? ['Negativo','badge-danger'] : r.saldo === 0 ? ['Zerado','badge-danger'] : r.saldo <= 100 ? ['Baixo','badge-warning'] : ['OK','badge-success'];
+    return `<tr>
+      <td>${esc(r.id)}</td><td><strong>${esc(r.nome)}</strong></td><td>${esc(r.fabricante)}</td>
+      <td class="num">${fmtNum(r.produzido)}</td><td class="num">${fmtNum(r.vendido)}</td>
+      <td class="num">${fmtNum(r.amostras)}</td><td class="num">${fmtNum(r.usoPessoal)}</td><td class="num">${fmtNum(r.perdas)}</td>
+      <td class="num"><strong>${fmtNum(r.saldo)} ml</strong></td>
+      <td class="num">${fmtBRL(r.potencial)}</td>
+      <td><span class="badge ${st[1]}">${st[0]}</span></td>
+    </tr>`;
+  }).join('');
+
+  const sizes = [3, 10, 20, 30, 50, 100];
+  document.getElementById('envaseTableBody').innerHTML = rows.map(r => {
+    const s = Math.max(0, r.saldo);
+    return `<tr><td><strong>${esc(r.nome)}</strong></td><td class="num">${fmtNum(s)} ml</td>${
+      sizes.map(sz => `<td class="num">${Math.floor(s / sz)} un</td>`).join('')
+    }</tr>`;
+  }).join('');
+}
+
+/* =====================================================================
+ * 5. VENDAS E SAÍDAS
+ * ===================================================================== */
+function onSaiFragChange() {
+  const nome = document.getElementById('saiFrag').value;
+  const est = computeEstoque().find(e => norm(e.nome) === norm(nome));
+  document.getElementById('saiSaldoInfo').textContent = est ? `${fmtNum(est.saldo)} ml` : '—';
+
+  const lotes = APP_DATA.producoes.filter(p => norm(p.nomeFragrancia) === norm(nome));
+  document.getElementById('saiLote').innerHTML = `<option value="">Sem vínculo de lote</option>` +
+    lotes.map(l => `<option value="${esc(l.idLote)}">${esc(l.idLote)} — ${esc(l.situacao)}</option>`).join('');
+
+  onSaiSizeChange();
+}
+
+function onSaiSizeChange() {
+  const nome = document.getElementById('saiFrag').value;
+  const tam = Number(document.getElementById('saiTam').value) || 0;
+  const tipo = document.getElementById('saiTipo').value;
+  if (tipo === 'Venda' && nome) {
+    const f = APP_DATA.fragrancias.find(x => norm(x.nome) === norm(nome));
+    if (f) document.getElementById('saiUnit').value = (f.precoRefMl * tam).toFixed(2);
+  }
+  calcSaidaPreview();
+}
+
+function calcSaidaPreview() {
+  const tam = Number(document.getElementById('saiTam').value) || 0;
+  const qtd = Number(document.getElementById('saiQtd').value) || 0;
+  const isVenda = norm(document.getElementById('saiTipo').value) === 'venda';
+  const unit = isVenda ? (Number(document.getElementById('saiUnit').value) || 0) : 0;
+  if (!isVenda) document.getElementById('saiUnit').value = '0';
+  document.getElementById('saiVolPreview').textContent = `${fmtNum(tam * qtd)} ml`;
+  document.getElementById('saiTotPreview').textContent = fmtBRL(unit * qtd);
+}
+
+function renderSaidas() {
+  const q = norm(document.getElementById('saiSearch').value);
+  const tipo = document.getElementById('saiFilterTipo').value;
+  const rows = APP_DATA.saidas.filter(s =>
+    (!tipo || norm(s.tipoSaida) === norm(tipo)) &&
+    (!q || norm(s.nomeFragrancia).includes(q) || norm(s.cliente).includes(q))
+  );
+  document.getElementById('saiTableBody').innerHTML = rows.length ? rows.map(s => {
+    const isV = norm(s.tipoSaida) === 'venda';
+    return `<tr>
+      <td><strong>${esc(s.idSaida)}</strong></td>
+      <td>${fmtDate(s.data)}</td>
+      <td><span class="badge ${isV ? 'badge-success' : 'badge-info'}">${esc(s.tipoSaida)}</span></td>
+      <td>${esc(s.nomeFragrancia)}</td>
+      <td>${esc(s.loteOrigem || '—')}</td>
+      <td class="num">${s.tamanhoMl} ml</td>
+      <td class="num">${s.qtdFrascos}</td>
+      <td class="num">${s.volumeBaixadoMl} ml</td>
+      <td class="num">${fmtBRL(s.valorUnitario)}</td>
+      <td class="num"><strong>${fmtBRL(s.valorTotal)}</strong></td>
+      <td>${esc(s.cliente)}</td>
+      <td>${esc(s.formaPagamento || '—')}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="12" style="text-align:center;color:var(--brown-muted);">Nenhuma movimentação encontrada.</td></tr>`;
+}
+
+async function submitSaida(e) {
+  e.preventDefault();
+  const nome = document.getElementById('saiFrag').value;
+  const f = APP_DATA.fragrancias.find(x => norm(x.nome) === norm(nome));
+  const payload = {
+    data: document.getElementById('saiData').value,
+    tipoSaida: document.getElementById('saiTipo').value,
+    nomeFragrancia: nome,
+    fabricante: f ? f.fabricante : '',
+    loteOrigem: document.getElementById('saiLote').value,
+    tamanhoMl: document.getElementById('saiTam').value,
+    qtdFrascos: document.getElementById('saiQtd').value,
+    valorUnitario: document.getElementById('saiUnit').value,
+    cliente: document.getElementById('saiCliente').value,
+    formaPagamento: document.getElementById('saiPag').value,
+    notaCliente: document.getElementById('saiNota').value,
+    observacoes: document.getElementById('saiObs').value,
+    confirmarNegativo: document.getElementById('saiConfirmNeg').checked
+  };
+  showLoading(true);
+  try {
+    const res = await callServer('saveSaida', payload);
+    toast(res.message);
+    e.target.reset();
+    document.getElementById('saiData').value = new Date().toISOString().slice(0,10);
+    document.getElementById('saiQtd').value = '1';
+    calcSaidaPreview();
+    await loadAllData(true);
+  } catch (err) { toast(err.message, 'error'); }
+  finally { showLoading(false); }
+}
+
+/* =====================================================================
+ * 6. CUSTOS, DESPESAS E SIMULADOR
+ * ===================================================================== */
+async function submitInvestimento() {
+  showLoading(true);
+  try {
+    const res = await callServer('updateInvestimento', document.getElementById('invInput').value);
+    toast(res.message);
+    await loadAllData(true);
+  } catch (err) { toast(err.message, 'error'); }
+  finally { showLoading(false); }
+}
+
+async function submitDespesa(e) {
+  e.preventDefault();
+  showLoading(true);
+  try {
+    const res = await callServer('saveDespesa', {
+      data: document.getElementById('despData').value,
+      categoria: document.getElementById('despCat').value,
+      valor: document.getElementById('despValor').value,
+      descricao: document.getElementById('despDesc').value
+    });
+    toast(res.message);
+    e.target.reset();
+    document.getElementById('despData').value = new Date().toISOString().slice(0,10);
+    await loadAllData(true);
+  } catch (err) { toast(err.message, 'error'); }
+  finally { showLoading(false); }
+}
+
+function renderDespesas() {
+  document.getElementById('despTableBody').innerHTML = APP_DATA.despesas.length
+    ? APP_DATA.despesas.map(d => `<tr><td>${esc(d.id)}</td><td>${fmtDate(d.data)}</td><td>${esc(d.categoria)}</td><td>${esc(d.descricao)}</td><td class="num">${fmtBRL(d.valor)}</td></tr>`).join('')
+    : `<tr><td colspan="5" style="text-align:center;color:var(--brown-muted);">Nenhuma despesa operacional lançada ainda.</td></tr>`;
+}
+
+function updateSimulador() {
+  const nome = document.getElementById('simFrag').value;
+  if (nome) {
+    const est = computeEstoque().find(e => norm(e.nome) === norm(nome));
+    if (est && est.custoMedioMl > 0) document.getElementById('simCustoMl').value = est.custoMedioMl.toFixed(2);
+  }
+  const cMl = Number(document.getElementById('simCustoMl').value) || 0;
+  const cFrasco = Number(document.getElementById('simFrasco').value) || 0;
+  const cEmb = Number(document.getElementById('simEmb').value) || 0;
+  const cMao = Number(document.getElementById('simMao').value) || 0;
+  const margem = Math.min(95, Math.max(5, Number(document.getElementById('simMargem').value) || 60)) / 100;
+
+  const sizes = [3, 10, 20, 30, 50, 100];
+  document.getElementById('simTableBody').innerHTML = sizes.map(sz => {
+    const custo = (cMl * sz) + cFrasco + cEmb + cMao;
+    const preco = custo / (1 - margem);
+    const lucro = preco - custo;
+    return `<tr><td><strong>${sz} ml</strong></td><td class="num">${fmtBRL(custo)}</td><td class="num"><strong>${fmtBRL(preco)}</strong></td><td class="num">${fmtBRL(lucro)}</td><td class="num">${fmtNum(margem * 100, 0)}%</td></tr>`;
+  }).join('');
+}
+
+/* =====================================================================
+ * 7. RELATÓRIOS & EXPORTAÇÃO CSV
+ * ===================================================================== */
+let lastReportRows = [];
+function renderRelatorio() {
+  const type = document.getElementById('repType').value;
+  const start = document.getElementById('repStart').value;
+  const end = document.getElementById('repEnd').value;
+  const frag = document.getElementById('repFrag').value;
+  const titleEl = document.getElementById('repTitle');
+  const headEl = document.getElementById('repHead');
+  const bodyEl = document.getElementById('repBody');
+
+  const vendas = APP_DATA.saidas.filter(s => norm(s.tipoSaida) === 'venda' && inDateRange(s.data, start, end) && (!frag || norm(s.nomeFragrancia) === norm(frag)));
+  const prods = APP_DATA.producoes.filter(p => inDateRange(p.dataProducao, start, end) && (!frag || norm(p.nomeFragrancia) === norm(frag)));
+
+  let headers = [], rows = [];
+
+  if (type === 'estoque') {
+    titleEl.textContent = 'Relatório de Estoque Atual';
+    headers = ['Fragrância', 'Fabricante', 'Produzido (ml)', 'Vendido (ml)', 'Outras Saídas (ml)', 'Saldo (ml)', 'Potencial (R$)'];
+    rows = computeEstoque().filter(e => !frag || norm(e.nome) === norm(frag)).map(e =>
+      [e.nome, e.fabricante, e.produzido, e.vendido, e.amostras + e.usoPessoal + e.perdas + e.outras, e.saldo, e.potencial.toFixed(2)]
+    );
+  } else if (type === 'vendas_periodo') {
+    titleEl.textContent = 'Relatório de Vendas por Período';
+    headers = ['Data', 'ID', 'Fragrância', 'Cliente', 'Frasco', 'Qtd', 'Total (R$)'];
+    rows = vendas.map(v => [fmtDate(v.data), v.idSaida, v.nomeFragrancia, v.cliente, `${v.tamanhoMl} ml`, v.qtdFrascos, v.valorTotal.toFixed(2)]);
+  } else if (type === 'vendas_cliente') {
+    titleEl.textContent = 'Relatório de Vendas por Cliente';
+    headers = ['Cliente', 'Qtd Vendas', 'Frascos', 'Volume (ml)', 'Total Gasto (R$)'];
+    const map = {};
+    vendas.forEach(v => {
+      const k = v.cliente || 'Não informado';
+      if (!map[k]) map[k] = { q:0, f:0, ml:0, t:0 };
+      map[k].q++; map[k].f += v.qtdFrascos; map[k].ml += v.volumeBaixadoMl; map[k].t += v.valorTotal;
+    });
+    rows = Object.entries(map).sort((a,b)=>b[1].t-a[1].t).map(([k,v]) => [k, v.q, v.f, v.ml, v.t.toFixed(2)]);
+  } else if (type === 'vendas_frag') {
+    titleEl.textContent = 'Relatório de Vendas por Fragrância';
+    headers = ['Fragrância', 'Vendas', 'Volume (ml)', 'Faturamento (R$)'];
+    const map = {};
+    vendas.forEach(v => {
+      const k = v.nomeFragrancia;
+      if (!map[k]) map[k] = { q:0, ml:0, t:0 };
+      map[k].q++; map[k].ml += v.volumeBaixadoMl; map[k].t += v.valorTotal;
+    });
+    rows = Object.entries(map).sort((a,b)=>b[1].t-a[1].t).map(([k,v]) => [k, v.q, v.ml, v.t.toFixed(2)]);
+  } else if (type === 'producao_frag') {
+    titleEl.textContent = 'Relatório de Produção por Fragrância';
+    headers = ['Lote', 'Data', 'Fragrância', 'Volume (ml)', 'Custo Total (R$)', 'Situação'];
+    rows = prods.map(p => [p.idLote, fmtDate(p.dataProducao), p.nomeFragrancia, p.volumeMl, p.custoLote.toFixed(2), p.situacao]);
+  } else if (type === 'financeiro') {
+    titleEl.textContent = 'Resultado Financeiro (DRE Simplificado)';
+    headers = ['Indicador', 'Valor (R$)'];
+    const rec = vendas.reduce((a,b)=>a+b.valorTotal, 0);
+    const cp = prods.reduce((a,b)=>a+b.custoLote, 0);
+    const desp = APP_DATA.despesas.filter(d => inDateRange(d.data, start, end)).reduce((a,b)=>a+b.valor, 0);
+    rows = [
+      ['Receita Bruta de Vendas', rec.toFixed(2)],
+      ['(-) Custos de Produção (Lotes)', (-cp).toFixed(2)],
+      ['(=) Lucro Bruto', (rec - cp).toFixed(2)],
+      ['(-) Despesas Operacionais', (-desp).toFixed(2)],
+      ['(=) Resultado Líquido', (rec - cp - desp).toFixed(2)],
+      ['Investimento Inicial (Referência)', APP_DATA.investimentoInicial.toFixed(2)]
+    ];
+  } else {
+    titleEl.textContent = 'Histórico Completo de Entradas e Saídas';
+    headers = ['Data', 'Movimento', 'ID', 'Fragrância', 'Volume (ml)', 'Valor (R$)'];
+    rows = [
+      ...prods.map(p => [fmtDate(p.dataProducao), 'Entrada (Produção)', p.idLote, p.nomeFragrancia, `+${p.volumeMl}`, (-p.custoLote).toFixed(2)]),
+      ...APP_DATA.saidas.filter(s => inDateRange(s.data, start, end) && (!frag || norm(s.nomeFragrancia) === norm(frag)))
+        .map(s => [fmtDate(s.data), `Saída (${s.tipoSaida})`, s.idSaida, s.nomeFragrancia, `-${s.volumeBaixadoMl}`, s.valorTotal.toFixed(2)])
+    ];
+  }
+
+  lastReportRows = [headers, ...rows];
+  headEl.innerHTML = `<tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>`;
+  bodyEl.innerHTML = rows.length
+    ? rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${headers.length}" style="text-align:center;color:var(--brown-muted);">Sem registros para o período.</td></tr>`;
+}
+
+function exportRelatorioCSV() {
+  if (!lastReportRows.length) return;
+  const csv = lastReportRows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `relatorio-atelier-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+/* Inicialização */
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  ['prodData','saiData','despData'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today; });
+  const urlInput = document.getElementById('webAppUrlInput');
+  if (urlInput && WEB_APP_URL) urlInput.value = WEB_APP_URL;
+  loadAllData();
+});
+</script>
+</body>
+</html>
