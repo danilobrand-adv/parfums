@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Controle de Produção e Vendas — Perfumaria</title>
-<meta name="claude:search" content="Painel de gestão para perfumaria artesanal conectado diretamente à planilha Google Sheets real do usuário (Catálogo_Fragrâncias, Produção, Saídas, Estoque_Atual). Controle de produção em volume (ml), vendas com cliente, lote de origem e status de pagamento, amostras grátis, uso pessoal, perdas, despesas, simulador de formação de preço, estoque com capacidade de envase, relatórios variados com exportação CSV e impressão, filtros por período/fragrância no dashboard. Visual azul-marinho, sóbrio e minimalista, com menu lateral.">
 <style>
 :root{
   --ink:#0f172a; --blue-dark:#0b2545; --blue:#1d4ed8; --blue-light:#3b6fe0;
@@ -151,7 +150,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
       <div id="status-pill" style="margin-left:auto">—</div>
     </header>
     <main id="main"></main>
-    <footer class="no-print">Dados lidos e gravados diretamente na sua planilha Google Sheets real — nada fica guardado neste navegador além do identificador da planilha.</footer>
+    <footer class="no-print">Dados lidos e gravados diretamente na sua planilha Google Sheets real, via Apps Script — neste navegador só ficam guardados o ID da planilha e a URL do Web App.</footer>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -189,7 +188,11 @@ const STATUS_FRAG = ['Ativa','Teste','Pausada','Descontinuada'];
 const SITUACAO_LOTE = ['Em maceração','Disponível para comercialização'];
 const CATEGORIAS_SUGESTAO = ['Masculino','Feminino','Unissex'];
 const STATUS_PAG = ['Pago','Parcial','Pendente'];
-const DEFAULT_SPREADSHEET_ID = '1EpV_QQnI9USpkxLn2yf7gllRP30NXtn7U4bFGtuVrzo';
+// Estes dois valores já vêm fixos no próprio código — não é preciso configurar nada
+// na aba "Configuração" do app. Para trocar de planilha ou de implantação do Apps
+// Script, edite as duas linhas abaixo e salve o arquivo novamente.
+const DEFAULT_SPREADSHEET_ID = '1XpkHB3oLcwC_fo9fN4RxxmL8RlOERCT54UhmULl7Y4c';
+const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyq8xQK4oJaElhH7u_eWVsivYHWP9vgNjmdIe3iIhky1_3KSgzugs_6SNjUQ8cMpah3Hg/exec';
 
 /* =====================================================================
  * UTILITÁRIOS
@@ -243,7 +246,7 @@ function showLoading(on){ $('loadingBar').classList.toggle('show', !!on); }
  * ===================================================================== */
 let state = {
   tab: (location.hash || '#dashboard').slice(1),
-  cfg: { spreadsheetId: DEFAULT_SPREADSHEET_ID },
+  cfg: { spreadsheetId: DEFAULT_SPREADSHEET_ID, webAppUrl: DEFAULT_WEBAPP_URL },
   data: { Fragrancias: [], Producao: [], Saidas: [], Estoque: [], Despesas: [], Config: [] },
   loaded: false,
   mcpReady: null,
@@ -253,25 +256,22 @@ let state = {
         perdaEditRow:null, despEditRow:null,
         repType:'estoque', repStart:'', repEnd:'', repFrag:'' }
 };
-try { const saved = localStorage.getItem('perfumes_cfg'); if (saved) state.cfg = JSON.parse(saved); } catch(e) {}
+// Os valores de spreadsheetId e webAppUrl vêm sempre das constantes DEFAULT_SPREADSHEET_ID
+// e DEFAULT_WEBAPP_URL definidas no topo do arquivo — não dependem mais do navegador
+// nem de nada digitado na aba Configuração.
 
-let mcp = null;
-let downloadsApi = null;
+let mcp = null; // true/false: indica se há uma URL de Apps Script configurada (substitui o conector mcp da Claude)
 let headers = {};
 let lastReportRows = [];
 
 async function boot(){
-  const h = self.claude?.hot;
-  if (h) { h.ready(d => { if (d && d.state) state = {...state, ...d.state}; render(); }); }
-  try { mcp = (self.claude && self.claude.use) ? await self.claude.use('mcp') : null; } catch(e) { mcp = null; }
-  try { downloadsApi = (self.claude && self.claude.use) ? await self.claude.use('downloads') : null; } catch(e) { downloadsApi = null; }
-  state.mcpReady = !!mcp;
+  mcp = !!state.cfg.webAppUrl;
+  state.mcpReady = mcp;
   render();
   if (mcp && state.cfg.spreadsheetId) { await loadAll(); }
   addEventListener('hashchange', () => { state.tab = (location.hash||'#dashboard').slice(1); render(); });
   $('menuToggle').addEventListener('click', ()=>{ $('sidebar').classList.toggle('open'); $('backdrop').classList.toggle('open'); });
   $('backdrop').addEventListener('click', ()=>{ $('sidebar').classList.remove('open'); $('backdrop').classList.remove('open'); });
-  self.claude?.hot?.snapshot(() => ({ state }));
 }
 
 function saveCfg(){ try { localStorage.setItem('perfumes_cfg', JSON.stringify(state.cfg)); } catch(e) {} }
@@ -280,24 +280,21 @@ function extractId(urlOrId){ const m = String(urlOrId||'').match(/\/d\/([a-zA-Z0
 /* =====================================================================
  * CONECTOR GOOGLE SHEETS
  * ===================================================================== */
-function unwrapPayload(payload){
-  if (payload == null) return payload;
-  if (Array.isArray(payload)){
-    const block = payload.find(b => b && b.type === 'text' && typeof b.text === 'string');
-    if (block){ try { return unwrapPayload(JSON.parse(block.text)); } catch(e){ return payload; } }
-    return payload;
-  }
-  if (typeof payload === 'object' && payload.content !== undefined) return unwrapPayload(payload.content);
-  return payload;
-}
-
 async function callSheet(tool, input){
-  if (!mcp) throw new Error('Conector do Google Sheets indisponível nesta visualização.');
+  if (!state.cfg.webAppUrl) throw new Error('Configure a URL do Apps Script na aba Configuração.');
   state.lastDiag = `→ ${tool}(${JSON.stringify(input)})`;
   try {
-    const res = await mcp.callTool('Google Sheets', tool, input);
-    const raw = res && res.payload !== undefined ? res.payload : res;
-    const payload = unwrapPayload(raw);
+    const res = await fetch(state.cfg.webAppUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ tool, input })
+    });
+    const text = await res.text();
+    let payload;
+    try { payload = JSON.parse(text); }
+    catch(e){ throw new Error('A resposta do Apps Script não veio em JSON. Verifique se o Web App foi implantado com acesso "Qualquer pessoa" e se a URL termina em /exec.'); }
+    if (payload && payload.error) throw new Error(payload.error);
     state.lastDiag += `\n← ${JSON.stringify(payload).slice(0,1500)}`;
     return payload;
   } catch (e) {
@@ -308,48 +305,62 @@ async function callSheet(tool, input){
 
 function quoted(title){ return `'${title}'`; }
 
+// ensureSheets() foi reescrito para usar o mínimo de chamadas HTTP possível:
+// 1 chamada para listar as abas existentes + 1 chamada em lote (batch_get_values)
+// para ler o cabeçalho de todas as abas de uma vez (em vez de 1 chamada por aba).
+// Só faz chamadas extras (criar aba / completar coluna) no raríssimo caso de a
+// planilha ainda não ter a estrutura esperada.
 async function ensureSheets(){
   const meta = await callSheet('get_spreadsheet', { spreadsheetId: state.cfg.spreadsheetId, fields: ['sheets.properties.title'] });
   const sheetsMeta = meta.sheets || meta.sheetList || [];
   const existing = sheetsMeta.map(s => (s.properties && s.properties.title) || s.title || s.name).filter(Boolean);
-  for (const tab of Object.keys(TABS)){
+  const allTabs = Object.keys(TABS);
+  const missingTabs = allTabs.filter(tab => !existing.includes(SHEET_TITLE[tab]));
+  const presentTabs = allTabs.filter(tab => !missingTabs.includes(tab));
+
+  for (const tab of missingTabs){
     const title = SHEET_TITLE[tab];
-    if (!existing.includes(title)){
-      await callSheet('update_spreadsheet', {
-        spreadsheetId: state.cfg.spreadsheetId,
-        requests: [{ addSheet: { properties: { title } } }]
-      });
+    await callSheet('update_spreadsheet', {
+      spreadsheetId: state.cfg.spreadsheetId,
+      requests: [{ addSheet: { properties: { title } } }]
+    });
+    await callSheet('update_values', {
+      spreadsheetId: state.cfg.spreadsheetId,
+      range: `${quoted(title)}!A1`,
+      values: [TABS[tab]]
+    });
+    headers[tab] = TABS[tab].slice();
+  }
+
+  if (presentTabs.length){
+    const ranges = presentTabs.map(tab => `${quoted(SHEET_TITLE[tab])}!1:1`);
+    const res = await callSheet('batch_get_values', { spreadsheetId: state.cfg.spreadsheetId, ranges });
+    const valueRanges = res.valueRanges || [];
+    const fixes = [];
+    presentTabs.forEach((tab, i) => {
+      let hdr = (valueRanges[i] && valueRanges[i].values && valueRanges[i].values[0]) || [];
+      const missingCols = TABS[tab].filter(c => !hdr.includes(c));
+      if (missingCols.length) fixes.push({ tab, hdr, missingCols });
+      headers[tab] = hdr.length ? hdr : TABS[tab].slice();
+    });
+    for (const fix of fixes){
+      const startCol = fix.hdr.length + 1;
       await callSheet('update_values', {
         spreadsheetId: state.cfg.spreadsheetId,
-        range: `${quoted(title)}!A1`,
-        values: [TABS[tab]]
+        range: `${quoted(SHEET_TITLE[fix.tab])}!${colLetter(startCol)}1:${colLetter(startCol+fix.missingCols.length-1)}1`,
+        values: [fix.missingCols]
       });
-      headers[tab] = TABS[tab].slice();
-    } else {
-      const hres = await callSheet('get_values', { spreadsheetId: state.cfg.spreadsheetId, range: `${quoted(title)}!1:1` });
-      let hdr = (hres.values && hres.values[0]) || [];
-      const missing = TABS[tab].filter(c => !hdr.includes(c));
-      if (missing.length){
-        const startCol = hdr.length + 1;
-        await callSheet('update_values', {
-          spreadsheetId: state.cfg.spreadsheetId,
-          range: `${quoted(title)}!${colLetter(startCol)}1:${colLetter(startCol+missing.length-1)}1`,
-          values: [missing]
-        });
-        hdr = hdr.concat(missing);
-      }
-      headers[tab] = hdr.length ? hdr : TABS[tab].slice();
+      headers[fix.tab] = fix.hdr.concat(fix.missingCols);
     }
   }
 }
 
-async function readTab(tab){
-  const title = SHEET_TITLE[tab];
-  const hdrGuess = headers[tab] || TABS[tab];
-  const range = `${quoted(title)}!A1:${colLetter(hdrGuess.length)}5000`;
-  const res = await callSheet('get_values', { spreadsheetId: state.cfg.spreadsheetId, range });
-  const values = (res && res.values) || [];
-  if (values.length < 2) return [];
+// Converte os valores crus de um range (linhas de texto) nos objetos que o
+// resto do app espera — mesma lógica de antes, só que separada da chamada de
+// rede para poder ser reaproveitada tanto pela leitura em lote quanto pela
+// leitura avulsa de uma única aba.
+function parseTabValues(tab, values){
+  if (!values || values.length < 2) return [];
   const header = values[0];
   headers[tab] = header;
   const rows = [];
@@ -367,11 +378,33 @@ async function readTab(tab){
   return rows;
 }
 
+// Leitura avulsa de UMA aba (usada só depois de salvar/editar um registro,
+// para atualizar aquela aba específica — não é usada no carregamento inicial).
+async function readTab(tab){
+  const title = SHEET_TITLE[tab];
+  const hdrGuess = headers[tab] || TABS[tab];
+  const range = `${quoted(title)}!A1:${colLetter(hdrGuess.length)}5000`;
+  const res = await callSheet('get_values', { spreadsheetId: state.cfg.spreadsheetId, range });
+  return parseTabValues(tab, (res && res.values) || []);
+}
+
+// Carregamento inicial: lê TODAS as abas em UMA ÚNICA chamada em lote
+// (batch_get_values), em vez de uma chamada por aba — é isso que reduz a
+// espera de ~13 idas-e-vindas ao servidor para apenas 1 ou 2.
 async function loadAll(){
   setStatus('carregando…', '');
   try {
     await ensureSheets();
-    for (const tab of Object.keys(TABS)){ state.data[tab] = await readTab(tab); }
+    const allTabs = Object.keys(TABS);
+    const ranges = allTabs.map(tab => {
+      const hdr = headers[tab] || TABS[tab];
+      return `${quoted(SHEET_TITLE[tab])}!A1:${colLetter(hdr.length)}5000`;
+    });
+    const res = await callSheet('batch_get_values', { spreadsheetId: state.cfg.spreadsheetId, ranges });
+    const valueRanges = res.valueRanges || [];
+    allTabs.forEach((tab, i) => {
+      state.data[tab] = parseTabValues(tab, (valueRanges[i] && valueRanges[i].values) || []);
+    });
     state.loaded = true;
     setStatus('conectado', 'ok');
   } catch(e){
@@ -671,15 +704,26 @@ function loadingCard(){ return `<div class="card">Carregando dados da planilha�
 function renderConfig(main){
   main.innerHTML = `
   <div class="card"><h2>Planilha</h2>
-    <div class="config-box">Este app lê e grava diretamente na sua planilha real do Google Sheets (abas
-      Catálogo_Fragrâncias, Produção, Saídas, Estoque_Atual), usando o conector oficial do Google Sheets em claude.ai
-      (Plugins → Conectores) — não usa Apps Script nem nenhum endereço de "web app".</div>
-    <form class="inline" id="cfg-form">
-      <div class="span2"><label>Link ou ID da planilha</label>
-        <input id="cfg-url" value="${esc(state.cfg.spreadsheetId)}" placeholder="https://docs.google.com/spreadsheets/d/..." /></div>
-      <button type="submit">Salvar e conectar</button>
-    </form>
-    <p class="muted">Status do conector: <b>${state.mcpReady===null?'verificando…':state.mcpReady?'disponível':'indisponível'}</b></p>
+    <div class="config-box">O ID da planilha e a URL do Web App (Google Apps Script) já vêm fixos dentro deste
+      arquivo HTML — nas constantes <code>DEFAULT_SPREADSHEET_ID</code> e <code>DEFAULT_WEBAPP_URL</code>, perto do
+      início do código. Não é preciso digitar nada aqui.</div>
+    <table style="margin-bottom:10px"><tbody>
+      <tr><td class="muted" style="padding-right:16px">ID da planilha</td><td><code>${esc(state.cfg.spreadsheetId)||'(nenhum)'}</code></td></tr>
+      <tr><td class="muted" style="padding-right:16px">URL do Web App</td><td><code>${esc(state.cfg.webAppUrl)||'(nenhuma)'}</code></td></tr>
+      <tr><td class="muted" style="padding-right:16px">Status</td><td><b>${state.mcpReady===null?'verificando…':state.mcpReady?'configurado':'não configurado'}</b></td></tr>
+    </tbody></table>
+    <p class="muted">Para usar outra planilha ou outra implantação do Apps Script, edite essas duas linhas no arquivo
+      <code>index.html</code> (ou no arquivo que você renomeou) e salve novamente — não precisa reabrir este app para isso.</p>
+  </div>
+  <div class="card"><h2>Como implantar o Apps Script (uma vez só, se ainda não fez)</h2>
+    <ol style="padding-left:20px;line-height:1.8;">
+      <li>Abra sua planilha no Google Sheets → <b>Extensões → Apps Script</b>.</li>
+      <li>Apague o conteúdo de <code>Código.gs</code>, cole o código do arquivo <code>Code.gs</code> (enviado junto com este app) e salve.</li>
+      <li><b>Implantar → Nova implantação → tipo: App da Web</b>.</li>
+      <li>Em <b>Executar como</b>: Eu. Em <b>Quem tem acesso</b>: <b>Qualquer pessoa</b>.</li>
+      <li>Clique em Implantar, autorize as permissões e copie a URL terminada em <code>/exec</code>.</li>
+      <li>Cole essa URL (e o ID da planilha) nas constantes <code>DEFAULT_SPREADSHEET_ID</code> / <code>DEFAULT_WEBAPP_URL</code> no topo do arquivo HTML e salve.</li>
+    </ol>
   </div>
   <div class="card"><h2>Investimento total</h2>
     <p class="muted">Usado só nos cálculos deste app (ROI, múltiplo). A aba Dashboard da sua planilha, com seu próprio
@@ -696,12 +740,6 @@ function renderConfig(main){
       <button type="submit">Salvar</button>
     </form>
   </div>`;
-  $('cfg-form').addEventListener('submit', async e=>{
-    e.preventDefault();
-    state.cfg.spreadsheetId = extractId($('cfg-url').value);
-    saveCfg(); render();
-    if (mcp) await loadAll();
-  });
   $('invest-form').addEventListener('submit', async e=>{
     e.preventDefault();
     try { await setTotalInvestido(num($('invest-value').value)); toast('Investimento atualizado.'); render(); }
@@ -887,7 +925,7 @@ function renderProducao(main){
       <div><label>Data</label><input id="p-data" type="date" value="${editing?dateBRToISO(editing.Data_Produção):todayISO()}"></div>
       <div><label>Fragrância</label><select id="p-frag">${fragOptions(editing?editing.Nome_Fragrância:undefined)}</select></div>
       <div><label>Volume produzido (ml)</label><input id="p-vol" type="number" min="1" value="${editing?num(editing.Volume_Produzido_ml):500}"></div>
-      <div><label>Concentração (%)</label><input id="p-conc" type="text" inputmode="decimal" value="${editing?pctFromSheet(editing['Concentração_%']):20}"></div>
+      <div><label>Concentração (%)</label><input id="p-conc" type="text" inputmode="decimal" value="${editing?pctFromSheet(editing['Concentração_%']):25}"></div>
       <div><label>Outros custos (R$)</label><input id="p-custo-out" type="text" inputmode="decimal" value="${editing?num(editing.Custo_Outros_R$):0}"></div>
       <div><label>Fim de maceração</label><input id="p-fim" type="date" value="${editing?dateBRToISO(editing.Data_Fim_Maceração):''}"></div>
       <div><label>Situação</label><select id="p-sit">${SITUACAO_LOTE.map(s=>`<option ${(editing?editing.Situacao_Lote===s:false)?'selected':''}>${s}</option>`).join('')}</select></div>
@@ -1426,13 +1464,16 @@ function renderRelatorios(main){
       renderReport();
     });
   });
-  $('rep-csv').addEventListener('click', async ()=>{
+  $('rep-csv').addEventListener('click', ()=>{
     if (!lastReportRows.length) return;
-    if (!downloadsApi){ toast('Download indisponível nesta visualização.','error'); return; }
     const csv = lastReportRows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
     try {
-      await downloadsApi.save({ filename: `relatorio-perfumaria-${todayISO()}.csv`, data: '\uFEFF'+csv });
-    } catch(err){ toast('Não foi possível salvar o arquivo.','error'); }
+      const blob = new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `relatorio-perfumaria-${todayISO()}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch(err){ toast('Não foi possível gerar o arquivo CSV.','error'); }
   });
   $('rep-print').addEventListener('click', ()=>window.print());
   renderReport();
@@ -1443,11 +1484,9 @@ function renderDiag(main){
   main.innerHTML = `
   <div class="card"><h2>Diagnóstico</h2>
     <p>Planilha conectada: <code>${esc(state.cfg.spreadsheetId)||'(nenhuma)'}</code></p>
-    <p>Conector MCP: <b>${state.mcpReady?'disponível':'indisponível'}</b></p>
-    <div class="config-box warn">Esta versão <b>não usa Apps Script nem URLs de "web app"</b> — um artifact publicado não
-      pode chamar endereços externos por segurança (fetch bloqueado por CSP). A única forma de conectar é pelo conector
-      oficial do Google Sheets em claude.ai, que este app já usa.</div>
-    <p>Esta aba mostra a última chamada feita ao Google Sheets e a resposta (ou erro) recebida.</p>
+    <p>Web App (Apps Script): <code>${esc(state.cfg.webAppUrl)||'(nenhuma)'}</code></p>
+    <p>Status: <b>${state.mcpReady?'configurado':'não configurado'}</b></p>
+    <p>Esta aba mostra a última chamada feita ao Apps Script e a resposta (ou erro) recebida.</p>
     <pre>${esc(state.lastDiag || '(nenhuma chamada ainda)')}</pre>
     <button class="btn-sec" id="reload-btn">Recarregar tudo</button>
   </div>`;
